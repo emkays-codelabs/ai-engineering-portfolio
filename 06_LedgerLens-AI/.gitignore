@@ -1,0 +1,51 @@
+# --- Secrets and local environment (never commit) ---
+.env
+.env.*
+!.env.example
+secrets.json
+*.pem
+*.key
+
+# --- Python / uv ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Local data, generated output, databases ---
+data/*
+!data/.gitkeep
+reports/*
+!reports/.gitkeep
+pgdata/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# --- Working files ---
+docs/plans/*
+!docs/plans/.gitkeep
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
+.claude/worktrees/
+
+# --- Editors and OS ---
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Database backups ---
+backups/

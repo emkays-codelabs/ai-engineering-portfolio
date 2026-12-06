@@ -1,0 +1,1 @@
+"""LedgerLens AI application package."""

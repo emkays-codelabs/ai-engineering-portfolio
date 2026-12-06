@@ -1,0 +1,48 @@
+# LedgerLens AI — Documentation Pack
+
+**LedgerLens AI** — Autonomous Financial Intelligence & Audit Platform
+**By Saffronyx.in** — *Designing Intelligent Systems That Last.*
+
+This folder holds the project documentation in Markdown only (the repository tree lives in the root as `Project_Tree.md`). Diagrams are embedded in the documents (inline SVG and Mermaid).
+
+## Reading order
+
+**Documentation map and reading order**
+
+```mermaid
+flowchart LR
+  BRD["BRD"] --> PRD["PRD"]
+  PRD --> HLD["HLD"]
+  HLD --> LLD["LLD (canonical)"]
+  LLD --> SD["System Design"]
+  FTS["Final Tech Stack"] --> HLD
+  FTS --> LLD
+```
+
+| # | File | Purpose |
+|---|---|---|
+| 1 | `BRD.md` | Business requirements, scope, expected findings, acceptance |
+| 2 | `PRD.md` | Product requirements, CLI journeys, BR → FR → test traceability |
+| 3 | `HLD.md` | Architecture, agents, canonical workflow, ADRs |
+| 4 | `LLD.md` | **Canonical**: graph, cascade vs retry, PostgreSQL DDL and seed, oracle, 27 tests |
+| 5 | `System_Design.md` | Consolidated system and technical design, EURI architecture |
+| 6 | `Final_Tech_Stack.md` | Technology decisions, uv, agent/stage matrices, EURI verification status |
+| – | `../Project_Tree.md` (repository root) | Planned repository structure; not part of this folder |
+
+The v1.0 drafts and an earlier FastAPI/React technology baseline were removed on the owner's instruction; only this set is maintained.
+
+## Precedence
+
+Assignment brief and `material/` → documents (`LLD.md` wins among them) → `adr/` → `MEMORY.md` (see `CLAUDE.md`). Conflicts are reported, never silently resolved.
+
+## Agent inventory (exactly six)
+
+NEXUS (supervisor), DOCUVISION (document intelligence), RECONEX (reconciliation), SENTRIX (fraud and anomaly), TAXORA (tax), AUDITRA (audit review). Report generation is a service, not a seventh agent.
+
+## Freeze
+
+The six documents in the table above are a **frozen baseline** (owner instruction, 06 December 2026) and are read-only on disk. Change one only with explicit owner approval; record the change as a new or superseding ADR in `../adr/` and update `../MEMORY.md`. This README is not frozen. Known limits of the freeze: the Mermaid diagrams have never been rendered, EURI behaviour is unverified, and the numeric defaults are uncalibrated.
+
+## Status
+
+Documentation baseline plus an initialised `uv` project (`backend/app/` with a placeholder CLI); no application logic exists and no repository test has been run. The PostgreSQL schema and seed in `LLD.md` were executed once against `postgres:17` (all objects created; verification queries matched). An ad hoc dependency smoke test passed on Python 3.12.12 (`Final_Tech_Stack.md` section 8). Unverified: EURI chat/vision API details. All data is synthetic and for education only.

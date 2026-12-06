@@ -1,0 +1,162 @@
+# PLAN.md — LedgerLens AI implementation roadmap (Phases 00–10)
+
+**Project:** LedgerLens AI — Autonomous Financial Intelligence & Audit Platform · **Brand:** By Saffronyx.in
+**Status:** Approved roadmap (owner instruction, 06 December 2026). Task-level status lives in [`TASK_TRACKER.md`](TASK_TRACKER.md).
+**Source of truth:** `material/` → frozen `docs/` (`LLD.md` canonical) → `adr/` → `MEMORY.md` → code (`CLAUDE.md` §1).
+This plan changes no requirement. It orders the work the frozen documents already define. It does not replace them.
+
+## 1. Principles
+
+- Six agents only: NEXUS, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA. Report generation is a service.
+- Deterministic code and PostgreSQL calculate, match, persist and decide. An LLM may extract, explain and rank candidates; it never confirms a match, resolves an exception or approves a ledger change.
+- `Decimal` in Python; `NUMERIC(18,2)` in PostgreSQL. PostgreSQL only; no SQLite.
+- The matching cascade is one deterministic pass; a bounded retry is a separate execution with changed inputs; human review is a routing outcome.
+- CLI-first. No frontend, public API, RAG, payment or refund execution.
+- Every phase ends only when its acceptance criteria pass. Record exact commands and results; never claim an unrun test as passed.
+
+## 2. Phase map
+
+| Phase | Name | Primary deliverable | Agent | Main requirements | Tests |
+|---|---|---|---|---|---|
+| 00 | Project Foundation | Working development foundation | – | BR-013, BR-017 | T-26 |
+| 01 | Database & Persistence | Persistent database layer | – | BR-003, BR-004, BR-016, BR-017 | T-19 (persistence part) |
+| 02 | Data Schemas & Financial Domain | Validated financial domain | – | BR-002, BR-005–BR-008, BR-014, BR-015 | T-04, T-05, T-06, T-23 and domain parts of T-07..T-16, T-22 |
+| 03 | DOCUVISION | Structured bank and invoice data | DOCUVISION | BR-001, BR-002 | T-01, T-02, T-03, T-25 (extraction part) |
+| 04 | RECONEX | Reconciliation engine | RECONEX | BR-005, BR-009 | T-07, T-08, T-09, T-13, T-14, T-22 |
+| 05 | SENTRIX | Anomaly intelligence | SENTRIX | BR-006, BR-014 | T-10, T-11, T-12 |
+| 06 | TAXORA | Tax intelligence engine | TAXORA | BR-007 | T-16 |
+| 07 | AUDITRA & Reporting | Audit reporting engine | AUDITRA | BR-009, BR-010, BR-011 | T-27 |
+| 08 | NEXUS | Autonomous workflow | NEXUS | BR-010, BR-012, BR-019, BR-020 | T-17, T-18, T-25 |
+| 09 | EURI & System Integration | Integrated AI system | all | BR-018 | T-20, T-21 |
+| 10 | Testing, Validation & Demo | Validated MVP | all | BR-009, BR-011, BR-013 | T-24 and the full suite |
+
+Dependencies are linear except where noted: 00 → 01 → 02 → {03, 04, 05, 06} → 07 → 08 → 09 → 10. Phases 03–06 depend on 02 and may start in any order, but they touch shared schemas, so run them in sequence unless the file scopes are independent.
+
+### Interpretation of the roadmap against the frozen documents
+
+The roadmap lists duplicate-payment and overpayment detection under RECONEX (Phase 04) and also under SENTRIX (Phase 05). The frozen documents assign them to SENTRIX (`PRD.md` §12: BR-006, BR-014 → SENTRIX; `LLD.md` §6–7). This plan resolves it without changing either:
+
+- **Phase 02** writes the pure, deterministic rule functions (duplicate candidate, overpayment, outstanding balance, tax difference) so they are unit-tested before any agent exists.
+- **Phase 04** produces the matches, partial payments and outstanding balances. Its output is the input of the later rules.
+- **Phase 05** wires the duplicate and overpayment rules and the anomaly flags into SENTRIX, and creates the exceptions.
+
+If the owner wants these moved, record it as an ADR first.
+
+## 3. Phase 00 — Project Foundation
+
+**Goal:** a reproducible, empty-but-runnable project that later phases build on.
+
+**Scope**
+1. Repository layout and git baseline (`backend/app/` packages, `tests/` and `alembic/` at the repository root, `data/`, `reports/`). The empty skeleton exists.
+2. Python 3.12.x with uv and `.venv`; dependency set pinned in `uv.lock`.
+3. Centralized configuration (`pydantic-settings`), logging setup and `.env.example`.
+4. Docker Compose PostgreSQL 17 on host port 5433, a test database and a documented backup/restore.
+5. Developer standards: pytest, ruff, coverage settings, test layout, conftest and the hook scripts.
+6. T-26: the repository dependency smoke test.
+
+**Already in place:** `uv` project, `pyproject.toml`, placeholder Typer CLI, Compose file, `.env.example`, `.gitignore`, `.claude/` rules, `CLAUDE.md`, frozen `docs/`, accepted `adr/`.
+
+**Acceptance**
+- `uv sync` succeeds on Python 3.12.x and `uv run ledgerlens --help` works.
+- `docker compose up -d` reaches `healthy`; the application and test databases are reachable at `127.0.0.1:5433`.
+- `Settings` loads from environment only, rejects a missing password and never prints a secret.
+- `uv run python -m pytest -q` runs and T-26 passes (imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema).
+- `ruff check` and `ruff format --check` are clean.
+
+## 4. Phase 01 — Database & Persistence
+
+**Goal:** the PostgreSQL schema from `LLD.md` Appendix A, owned by Alembic, with repositories.
+
+**Scope:** SQLAlchemy 2 models for the 17 tables; Alembic baseline migration; seed loader that preserves the supplied values; repositories (documents, transactions, invoices, matches, exceptions, runs, review decisions, workflow events); idempotency keys and exception fingerprints; checkpoint tables in the `langgraph` schema with an explicit setup and lifecycle command; `ledgerlens db upgrade`.
+
+**Acceptance:** `alembic upgrade head` on an empty database creates every object; the seed and the verification queries of `LLD.md` Appendix B match; a rerun of the loader leaves row counts unchanged; monetary columns are `NUMERIC(18,2)`; constraints reject a negative amount and an invalid direction. Tests use PostgreSQL only.
+
+## 5. Phase 02 — Data Schemas & Financial Domain
+
+**Goal:** typed models and pure deterministic rules with no I/O.
+
+**Scope:** Pydantic models for transactions, invoices, statement headers, matches, exceptions, findings and `LLMClient` results; `Decimal` money helpers; name and reference normalization (`LLD.md` §5.1); transaction categorization (§5.2); the cascade strategies as pure functions (§5.3); duplicate-candidate scoring (§7); overpayment and outstanding balance (§6); tax difference (§8); statement-balance and invoice-total validators (§9).
+
+**Acceptance:** the domain unit tests pass on the supplied values: INV-101 overpayment 118,000; INV-102 overpayment 23,600; INV-103 outstanding 59,000; INV-106 difference 1,000; statement balance 500,000 + 59,000 − 537,790 = 21,210; direction and vendor guards make amount-only matching impossible; no `float` appears in a financial path.
+
+## 6. Phase 03 — DOCUVISION (document intelligence)
+
+**Goal:** turn the supplied PDFs into validated, evidence-carrying records.
+
+**Scope:** upload validation (extension, MIME type, size); PyMuPDF embedded-text extraction with pdfplumber fallback; bank statement and invoice parsers with page and evidence references; `read_bank_statement` and `extract_invoice_data` tools; validation and the bounded repair cycle; `PDF_PARSE_FAILED` handling; malformed fixtures. EURI Vision is not used here until Phase 09 verifies its input contract.
+
+**Acceptance:** T-01 (12 transactions with pages), T-02 (7 invoices with tax fields), T-03 (malformed PDF recorded, no crash) and the extraction part of T-25 pass; embedded instructions in a PDF are ignored.
+
+## 7. Phase 04 — RECONEX (reconciliation)
+
+**Goal:** the deterministic reconciliation engine.
+
+**Scope:** `load_records_to_db` and `match_transactions` tools; one cascade pass per attempt (`EXACT_REF_AMOUNT`, `PARTIAL_REF`, `REF_SURPLUS`, `VENDOR_AMOUNT_WINDOW`, `FUZZY_CANDIDATE`, `NON_INVOICE`, `UNMATCHED`); partial payments and outstanding balances; reconciliation run tracking; latest-attempt rule (`LLD.md` §5.4); idempotent rematch.
+
+**Acceptance:** T-07, T-08, T-09, T-13, T-14 and T-22 pass: TXN-008 is not matched to INV-105 on amount; TXN-004 never matches an invoice; a fuzzy reference is never confirmed automatically; a rerun creates no duplicate match.
+
+## 8. Phase 05 — SENTRIX (fraud and anomaly)
+
+**Goal:** evidence-based exceptions from the reconciliation result.
+
+**Scope:** `detect_duplicate_payments` and `flag_suspicious_transaction`; overpayment, unmatched-debit and unpaid-invoice exceptions with fingerprints and `exception_sources`; investigation evidence; severity and classification.
+
+**Acceptance:** T-10, T-11, T-12 pass; INV-102 is HIGH (same day) and INV-101 MEDIUM (16 days); a duplicate candidate is never labelled fraud on its own; nothing is deleted or modified in the source records.
+
+## 9. Phase 06 — TAXORA (tax intelligence)
+
+**Goal:** tax comparison, accounting versus invoice.
+
+**Scope:** `calculate_tax_difference`; CGST and SGST checks; taxable-plus-tax equals total; mismatch exception with sources.
+
+**Acceptance:** T-16 passes: INV-106 differs by 1,000.00 (accounting 8,000 versus invoice 9,000) and the other six invoices tie.
+
+## 10. Phase 07 — AUDITRA and reporting
+
+**Goal:** audit findings, human review capture and reports.
+
+**Scope:** finding classification and ranking; evidence traceability from finding to transaction, invoice, file and page; review decisions (reviewer, decision, timestamp, comment; append-only); `generate_audit_report` producing CSV and PDF with Pandas and ReportLab; templated narrative that works with the LLM disabled.
+
+**Acceptance:** T-27 passes: both artifacts exist and every finding lists its source ids; an exception cannot reach a resolved state without a recorded human decision.
+
+## 11. Phase 08 — NEXUS (orchestration)
+
+**Goal:** the LangGraph workflow of `LLD.md` §4, on PostgreSQL checkpoints.
+
+**Scope:** graph state; the 14 canonical nodes; the conditional edges of §4.2 and no others; two bounded cycles (repair, retry); `retry_decision_node` with changed inputs and `result_hash` no-progress detection; `human_review_node` interrupt and resume; terminal failure routes to `completion_node` with status `FAILED`; CLI commands `run`, `status`, `review list`, `review submit`, `resume`, `report`; workflow events.
+
+**Acceptance:** T-17 (the dataset exits `NO_PROGRESS` after one retry; a fixture exhausts the bound), T-18 (interrupt and resume after a process restart from the PostgreSQL checkpoint) and the repair part of T-25 pass; the code, diagram and documentation list the same nodes and edges.
+
+## 12. Phase 09 — EURI and system integration
+
+**Goal:** the optional AI layer, behind `LLMClient`.
+
+**Scope:** verify, by official documentation or a controlled test, the EURI chat completion, vision input format, JSON-mode and model IDs; record the results in `docs` via an ADR (the documents are frozen); EURI provider adapter; `FakeLLMClient` including deliberately invalid outputs; validation of every response by Pydantic, arithmetic and evidence search; templated fallback when `LLM_ENABLED=false`; usage and latency logging.
+
+**Acceptance:** T-20 (the full pipeline with no network and no credentials) and T-21 (invalid JSON, inconsistent totals and values absent from the page are rejected) pass. Capabilities not verified stay unintegrated and labelled unverified.
+
+## 13. Phase 10 — Testing, validation and MVP demonstration
+
+**Goal:** prove the MVP end to end.
+
+**Scope:** the full oracle run (T-24: exactly eight exceptions with the expected sources); a clean-fixture run that completes with no review gate; failure and malformed-input paths; report verification; coverage report; README quickstart check on a clean checkout; final demonstration of one audit workflow from ingestion to human-reviewed findings and reports.
+
+**Acceptance:** all 27 tests have an executed result recorded; the oracle matches; `MEMORY.md` and the documentation state the true status; remaining risks are listed.
+
+## 14. Cross-phase requirements
+
+1. **Testing:** unit tests with every domain module; integration tests with repositories and tools; no SQLite; fake LLM only.
+2. **Financial correctness:** `Decimal` and `NUMERIC(18,2)`.
+3. **LLM safety:** the LLM cannot calculate, approve or change financial outcomes.
+4. **Human review:** material exceptions need a recorded human decision before resolution.
+5. **Retry discipline:** cascade ≠ retry; retry changes its inputs and stops on no progress.
+6. **Observability:** workflow status, failures, latency, retry counts and LLM usage in `workflow_events` and structured logs; no secrets or document bodies.
+7. **Evidence traceability:** every finding links to its source records, file and page.
+
+## 15. Governance
+
+- `docs/` is frozen. A required change needs owner approval, an ADR in `adr/` and a `MEMORY.md` update.
+- Decisions the owner still owns: the PostgreSQL image tag (`postgres:17` provisional), calibration of numeric defaults, and the missing `01_Assignment_Brief.pdf`.
+- Parallel work only for independent file scopes. Migrations, `uv.lock`, `MEMORY.md` and `adr/` change in sequence.
+- Commit locally only after review and green tests. Never push without owner instruction.
+- A phase is closed when its acceptance criteria pass and `TASK_TRACKER.md`, `MEMORY.md` and the affected documents record the actual result.

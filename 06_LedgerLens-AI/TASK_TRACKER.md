@@ -1,0 +1,184 @@
+# TASK_TRACKER.md — LedgerLens AI
+
+Tracks the tasks of [`PLAN.md`](PLAN.md). Status values: `Done`, `In progress`, `Not started`, `Blocked`.
+A task is `Done` only when its check passed; the **Evidence** column records the command and result. Updated 06 December 2026.
+
+## Summary
+
+| Phase | Name | Tasks | Done | Status |
+|---|---|---|---|---|
+| 00 | Project Foundation | 15 | 8 | In progress |
+| 01 | Database & Persistence | 9 | 0 | Not started |
+| 02 | Data Schemas & Financial Domain | 10 | 0 | Not started |
+| 03 | DOCUVISION | 8 | 0 | Not started |
+| 04 | RECONEX | 7 | 0 | Not started |
+| 05 | SENTRIX | 6 | 0 | Not started |
+| 06 | TAXORA | 4 | 0 | Not started |
+| 07 | AUDITRA & Reporting | 7 | 0 | Not started |
+| 08 | NEXUS | 9 | 0 | Not started |
+| 09 | EURI & System Integration | 8 | 0 | Not started |
+| 10 | Testing, Validation & Demo | 8 | 0 | Not started |
+
+Tests: 27 designed (`docs/LLD.md` §15); **0 executed in the repository**.
+
+## Owner decisions pending
+
+| ID | Decision | Used by |
+|---|---|---|
+| D-01 | `tests/` and `alembic/` at the repository root. **Resolved** by the owner-supplied structure | P00-01, P01-02 |
+| D-02 | PostgreSQL image tag (`postgres:17` provisional) | P00-08 |
+| D-03 | Calibrate the numeric defaults (`LLD.md` §2) | P02-09 |
+| D-04 | Missing `01_Assignment_Brief.pdf`; equivalence with `Client Requirements Document.pdf` not assumed | P10-06 |
+| D-05 | `pyproject.toml` author line before a public repository | P00-14 |
+| D-06 | Commit and push policy for the working folder and the portfolio copy | P00-13 |
+
+## Phase 00 — Project Foundation
+
+| ID | Task | Status | Evidence / notes |
+|---|---|---|---|
+| P00-01 | Repository layout: `backend/app/` packages, root `tests/`, `alembic/`, `data/`, `reports/` | Done | Empty skeleton created 06 Dec 2026 per owner structure; docstring-only modules |
+| P00-02 | Python 3.12.x, uv, `.venv`, `requires-python >=3.12,<3.13` | Done | `uv` 0.13.12; ADR-09 accepted; `.python-version` = 3.12 |
+| P00-03 | Dependencies added and locked | Done | `pyproject.toml`, `uv.lock` (versions in `docs/Final_Tech_Stack.md` §2) |
+| P00-04 | Packaging: `ledgerlens` script, `uv_build`, `module-root = "backend"` | Done | `uv run ledgerlens --help` worked |
+| P00-05 | Governance: `CLAUDE.md`, `.claude/` rules, agents, skills, settings | Done | Files exist |
+| P00-06 | Frozen design baseline and accepted ADR-01..09 | Done | `docs/` read-only; `adr/` index |
+| P00-07 | `.env.example` and `.gitignore` | Done | Files exist; no secret in source control |
+| P00-08 | Docker Compose PostgreSQL on host port 5433 | Done | Service reached `healthy`; image tag pending D-02 |
+| P00-09 | Test database `ledgerlens_test` and documented backup/restore | In progress | Test DB created by hand; backup/restore commands unverified |
+| P00-10 | `config.py` with pydantic-settings: environment only, no default password, secret masking | Not started | |
+| P00-11 | Structured logging setup (no secrets, no document bodies) | Not started | |
+| P00-12 | pytest, coverage and ruff configuration; `tests/conftest.py` with PostgreSQL fixture | Not started | pytest, pytest-cov and ruff are installed |
+| P00-13 | First local commit of the working folder | Not started | Needs D-06; nothing committed |
+| P00-14 | Author line reviewed in `pyproject.toml` | Not started | Needs D-05 |
+
+**Exit check:** `uv sync`; `uv run ledgerlens --help`; `docker compose up -d` reaches `healthy`; `uv run python -m pytest -q` passes T-26; `ruff check` clean. T-26 is task P00-15.
+
+| ID | Task | Status | Evidence / notes |
+|---|---|---|---|
+| P00-15 | T-26 repository smoke test: imports, `Decimal` round-trip, Alembic Operations, `PostgresSaver` interrupt and cross-process resume, PDF extraction | Not started | An ad hoc script passed on 3.12.12 outside the repository; not a repository test |
+
+## Phase 01 — Database & Persistence
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P01-01 | SQLAlchemy 2 base, engine, session and transaction helpers | Not started | psycopg 3, `127.0.0.1` |
+| P01-02 | ORM models for the 17 tables with `NUMERIC(18,2)` | Not started | `LLD.md` §10, Appendix A; D-01 |
+| P01-03 | Alembic baseline migration equal to Appendix A | Not started | |
+| P01-04 | Seed loader preserving the supplied values | Not started | Appendix B |
+| P01-05 | Repositories: documents, transactions, invoices, matches, exceptions, runs, reviews, events | Not started | |
+| P01-06 | Idempotency keys and exception fingerprints | Not started | `LLD.md` §10.2 |
+| P01-07 | Checkpoint schema `langgraph`: setup command and lifecycle | Not started | Separate from business tables |
+| P01-08 | `ledgerlens db upgrade` | Not started | |
+| P01-09 | Persistence tests (PostgreSQL): migrate from empty, seed queries match, rerun idempotent, constraints | Not started | T-19 persistence part |
+
+## Phase 02 — Data Schemas & Financial Domain
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P02-01 | Pydantic models: transaction, invoice, statement header, source reference | Not started | |
+| P02-02 | Pydantic models: match, exception, finding, reconciliation result, `LLMClient` results | Not started | |
+| P02-03 | `Decimal` money helpers and a no-float guard | Not started | |
+| P02-04 | Name and reference normalization with test vectors | Not started | T-23 |
+| P02-05 | Transaction categorizer (non-invoice categories) | Not started | T-15 domain part |
+| P02-06 | Cascade strategies as pure functions with direction and vendor guards | Not started | T-22 domain part |
+| P02-07 | Duplicate-candidate scoring | Not started | T-10 domain part |
+| P02-08 | Overpayment, outstanding balance and tax-difference rules | Not started | T-09, T-11, T-12, T-16 domain parts |
+| P02-09 | Statement-balance and invoice-total validators; calibrate numeric defaults | Not started | T-04, T-05, T-06; D-03 |
+| P02-10 | Domain unit tests on the supplied values | Not started | |
+
+## Phase 03 — DOCUVISION
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P03-01 | Upload validation: extension, MIME type, size | Not started | |
+| P03-02 | PyMuPDF text extraction with page references | Not started | |
+| P03-03 | pdfplumber fallback | Not started | |
+| P03-04 | Bank statement parser | Not started | T-01 |
+| P03-05 | Invoice parser | Not started | T-02 |
+| P03-06 | `read_bank_statement` and `extract_invoice_data` tools; `PDF_PARSE_FAILED` handling | Not started | T-03 |
+| P03-07 | Validation and bounded repair; ignore instructions embedded in documents | Not started | T-25 extraction part |
+| P03-08 | Malformed fixtures and DOCUVISION tests | Not started | |
+
+## Phase 04 — RECONEX
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P04-01 | `load_records_to_db` with idempotent insert and categorization | Not started | |
+| P04-02 | `match_transactions`: one cascade pass | Not started | T-07 |
+| P04-03 | Fuzzy candidates never auto-confirmed | Not started | T-08 |
+| P04-04 | Partial payment and outstanding balance | Not started | T-09 |
+| P04-05 | Unmatched debit and unpaid invoice outcomes | Not started | T-13, T-14 |
+| P04-06 | Reconciliation run tracking; latest-attempt rule | Not started | |
+| P04-07 | Direction and vendor guard and idempotent rematch tests | Not started | T-22 |
+
+## Phase 05 — SENTRIX
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P05-01 | `detect_duplicate_payments` | Not started | T-10 |
+| P05-02 | Overpayment exceptions for INV-101 and INV-102 | Not started | T-11, T-12 |
+| P05-03 | `flag_suspicious_transaction`; unmatched-debit and unpaid-invoice exceptions | Not started | |
+| P05-04 | Exception fingerprints and `exception_sources` | Not started | |
+| P05-05 | Investigation evidence and classification; no fraud label from a duplicate alone | Not started | |
+| P05-06 | SENTRIX tests | Not started | |
+
+## Phase 06 — TAXORA
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P06-01 | `calculate_tax_difference` | Not started | |
+| P06-02 | CGST and SGST and total checks | Not started | |
+| P06-03 | Tax-mismatch exception with sources | Not started | |
+| P06-04 | TAXORA tests: INV-106 = 1,000.00, other six tie | Not started | T-16 |
+
+## Phase 07 — AUDITRA & Reporting
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P07-01 | Finding classification and ranking | Not started | |
+| P07-02 | Evidence traceability: finding → transaction, invoice, file, page | Not started | |
+| P07-03 | Review decisions, append-only | Not started | Reviewer, decision, timestamp, comment |
+| P07-04 | No resolution without a recorded human decision | Not started | |
+| P07-05 | CSV report (Pandas) | Not started | |
+| P07-06 | PDF report (ReportLab) | Not started | |
+| P07-07 | `generate_audit_report`; templated narrative with the LLM off; tests | Not started | T-27 |
+
+## Phase 08 — NEXUS
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P08-01 | Graph state | Not started | `LLD.md` §3 |
+| P08-02 | The 14 canonical nodes | Not started | |
+| P08-03 | Conditional edges of §4.2, none to undefined nodes | Not started | |
+| P08-04 | Repair cycle bound | Not started | T-25 |
+| P08-05 | `retry_decision_node`: changed inputs, `result_hash`, no-progress | Not started | T-17 |
+| P08-06 | `human_review_node`: interrupt and resume | Not started | T-18 |
+| P08-07 | PostgreSQL checkpointer wiring; resume after restart | Not started | T-18 |
+| P08-08 | CLI: `run`, `status`, `review list`, `review submit`, `resume`, `report` | Not started | |
+| P08-09 | Workflow events; terminal `FAILED` routing; code, diagram and docs list the same graph | Not started | |
+
+## Phase 09 — EURI & System Integration
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P09-01 | `LLMClient` interface (`extract_fields`, `explain`, `classify`) | Not started | |
+| P09-02 | `FakeLLMClient` with valid and deliberately invalid outputs | Not started | |
+| P09-03 | Verify EURI chat, vision, JSON-mode and model IDs; record the result in an ADR | Not started | Unverified today |
+| P09-04 | EURI adapter for the verified capabilities only | Not started | |
+| P09-05 | Response validation: Pydantic, arithmetic, evidence | Not started | T-21 |
+| P09-06 | `LLM_ENABLED=false` fallback | Not started | |
+| P09-07 | LLM usage and latency logging | Not started | |
+| P09-08 | Integrate agents with `FakeLLMClient`; full run offline | Not started | T-20 |
+
+## Phase 10 — Testing, Validation & Demo
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P10-01 | Full-run oracle: exactly eight exceptions | Not started | T-24 |
+| P10-02 | Clean-fixture run with no review gate, `COMPLETED` | Not started | T-20 |
+| P10-03 | Malformed input and failure-path tests | Not started | |
+| P10-04 | Report verification | Not started | T-27 |
+| P10-05 | Run the full 27-test suite; record every result | Not started | |
+| P10-06 | Coverage report; check the README quickstart on a clean checkout | Not started | D-04 |
+| P10-07 | Update `MEMORY.md`, README status and remaining risks | Not started | |
+| P10-08 | MVP demonstration: one workflow from ingestion to reviewed findings and reports | Not started | |
