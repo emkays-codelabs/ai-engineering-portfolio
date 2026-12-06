@@ -49,3 +49,5 @@ Desktop.ini
 
 # --- Database backups ---
 backups/
+node_modules/
+*.tsbuildinfo

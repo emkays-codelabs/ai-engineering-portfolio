@@ -1,4 +1,4 @@
-"""Typer entry point. Placeholder: the commands in docs/LLD.md section 13 are not implemented yet."""
+"""Typer entry point. Placeholder: commands in docs/LLD.md section 13 are not implemented."""
 
 import typer
 

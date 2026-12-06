@@ -7,7 +7,7 @@ A task is `Done` only when its check passed; the **Evidence** column records the
 
 | Phase | Name | Tasks | Done | Status |
 |---|---|---|---|---|
-| 00 | Project Foundation | 15 | 8 | In progress |
+| 00 | Project Foundation | 15 | 15 | **Complete** (06 Dec 2026) |
 | 01 | Database & Persistence | 9 | 0 | Not started |
 | 02 | Data Schemas & Financial Domain | 10 | 0 | Not started |
 | 03 | DOCUVISION | 8 | 0 | Not started |
@@ -17,9 +17,24 @@ A task is `Done` only when its check passed; the **Evidence** column records the
 | 07 | AUDITRA & Reporting | 7 | 0 | Not started |
 | 08 | NEXUS | 9 | 0 | Not started |
 | 09 | EURI & System Integration | 8 | 0 | Not started |
-| 10 | Testing, Validation & Demo | 8 | 0 | Not started |
+| 10 | Backend Validation & Demo | 8 | 0 | Not started |
+| 11 | FastAPI & REST API | 8 | 0 | Not started |
+| 12 | Frontend | 9 | 0 | Prototype built (demo data); not closed |
+| 13 | Integration & Testing | 7 | 0 | Not started |
 
-Tests: 27 designed (`docs/LLD.md` §15); **0 executed in the repository**.
+Tests: 27 designed (`docs/LLD.md` §15); T-26 and 6 unit tests executed (12 passed on 06 Dec 2026); the other 26 are not written.
+
+## Other work
+
+| Item | Status | Notes |
+|---|---|---|
+| Brand assets in `assets/branding/` | Done (uncommitted) | 5 PNGs from the supplied banner; source of truth; see `assets/branding/README.md` |
+| Frontend prototype `frontend/` (demo data; premium landing page, demo sign-in with prefilled credentials, light restyle) | Built, 06 Dec 2026; uncommitted | `npm run build` succeeded; dev server started and all modules served (HTTP 200). Not yet verified in a browser by me: console errors, responsive layouts, interactions. No tests. Counts toward Phase 12 only partly: no API, no tests, no a11y audit |
+| `docs/FRONTEND_DESIGN_SPEC.md` | Done (draft, uncommitted) | Future scope; no phase builds a frontend; owner decisions F-01..F-07 inside |
+
+## Scope change (ADR-10, 06 December 2026)
+
+Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Nothing in Phases 11–13 has started.
 
 ## Owner decisions pending
 
@@ -29,8 +44,10 @@ Tests: 27 designed (`docs/LLD.md` §15); **0 executed in the repository**.
 | D-02 | PostgreSQL image tag (`postgres:17` provisional) | P00-08 |
 | D-03 | Calibrate the numeric defaults (`LLD.md` §2) | P02-09 |
 | D-04 | Missing `01_Assignment_Brief.pdf`; equivalence with `Client Requirements Document.pdf` not assumed | P10-06 |
-| D-05 | `pyproject.toml` author line before a public repository | P00-14 |
-| D-06 | Commit and push policy for the working folder and the portfolio copy | P00-13 |
+| D-05 | `pyproject.toml` author line. **Resolved**: email removed | P00-14 |
+| D-06 | Commit and push policy. Owner approves each push | P00-13 |
+| D-07 | Access control for the web app: simple recorded reviewer name and `127.0.0.1` binding (recorded in ADR-10). Login and roles are future scope. **Owner to confirm** | P11-07 |
+| D-08 | Digit grouping, Indian or international (`FRONTEND_DESIGN_SPEC` F-04); text-safe colour tokens (F-03); vector logo (F-05) | P12 |
 
 ## Phase 00 — Project Foundation
 
@@ -44,18 +61,18 @@ Tests: 27 designed (`docs/LLD.md` §15); **0 executed in the repository**.
 | P00-06 | Frozen design baseline and accepted ADR-01..09 | Done | `docs/` read-only; `adr/` index |
 | P00-07 | `.env.example` and `.gitignore` | Done | Files exist; no secret in source control |
 | P00-08 | Docker Compose PostgreSQL on host port 5433 | Done | Service reached `healthy`; image tag pending D-02 |
-| P00-09 | Test database `ledgerlens_test` and documented backup/restore | In progress | Test DB created by hand; backup/restore commands unverified |
-| P00-10 | `config.py` with pydantic-settings: environment only, no default password, secret masking | Not started | |
-| P00-11 | Structured logging setup (no secrets, no document bodies) | Not started | |
-| P00-12 | pytest, coverage and ruff configuration; `tests/conftest.py` with PostgreSQL fixture | Not started | pytest, pytest-cov and ruff are installed |
-| P00-13 | First local commit of the working folder | Not started | Needs D-06; nothing committed |
-| P00-14 | Author line reviewed in `pyproject.toml` | Not started | Needs D-05 |
+| P00-09 | Test database `ledgerlens_test` and documented backup/restore | Done | `createdb`; `pg_dump -Fc` then `pg_restore` into a new database, exit 0; documented in README §12 |
+| P00-10 | `config.py` with pydantic-settings: environment only, no default password, secret masking | Done | `tests/unit/test_config.py`, 4 passed |
+| P00-11 | Structured logging setup (no secrets, no document bodies) | Done | `backend/app/logging_config.py`; `tests/unit/test_logging_config.py`, 2 passed |
+| P00-12 | pytest, coverage and ruff configuration; `tests/conftest.py` with PostgreSQL fixture | Done | `[tool.ruff]`, `[tool.pytest.ini_options]`, `[tool.coverage.run]` in `pyproject.toml`; `ruff check` and `ruff format --check` clean |
+| P00-13 | First local commit of the working folder | Done | `2b9cdd1` (local, no remote); portfolio `ddd129f` pushed. Phase 00 changes are not yet committed |
+| P00-14 | Author line reviewed in `pyproject.toml` | Done | Email removed, name kept (D-05 resolved). Already pushed once with the email in `ddd129f` |
 
 **Exit check:** `uv sync`; `uv run ledgerlens --help`; `docker compose up -d` reaches `healthy`; `uv run python -m pytest -q` passes T-26; `ruff check` clean. T-26 is task P00-15.
 
 | ID | Task | Status | Evidence / notes |
 |---|---|---|---|
-| P00-15 | T-26 repository smoke test: imports, `Decimal` round-trip, Alembic Operations, `PostgresSaver` interrupt and cross-process resume, PDF extraction | Not started | An ad hoc script passed on 3.12.12 outside the repository; not a repository test |
+| P00-15 | T-26 repository smoke test: imports, `Decimal` round-trip, Alembic Operations, `PostgresSaver` interrupt and cross-process resume, PDF extraction | Done | `tests/integration/test_dependency_smoke.py` (6 tests) in the 12 passed; `uv run python -m pytest tests -q` -> 12 passed in 20.37 s |
 
 ## Phase 01 — Database & Persistence
 
@@ -182,3 +199,42 @@ Tests: 27 designed (`docs/LLD.md` §15); **0 executed in the repository**.
 | P10-06 | Coverage report; check the README quickstart on a clean checkout | Not started | D-04 |
 | P10-07 | Update `MEMORY.md`, README status and remaining risks | Not started | |
 | P10-08 | MVP demonstration: one workflow from ingestion to reviewed findings and reports | Not started | |
+
+## Phase 11 — FastAPI & REST API
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P11-01 | Add FastAPI, uvicorn, python-multipart, httpx (dev); record versions | Not started | `uv add` |
+| P11-02 | App factory, `/health`, error model, `127.0.0.1` default binding | Not started | |
+| P11-03 | API schemas with money as decimal strings | Not started | T-28 |
+| P11-04 | Upload endpoint with validation | Not started | T-29 |
+| P11-05 | Run endpoints (start as background task, status) | Not started | T-30 |
+| P11-06 | Read endpoints: documents, transactions, matches, exceptions, findings, tax, review items | Not started | |
+| P11-07 | Review decision endpoint; reviewer name required and recorded | Not started | D-07 |
+| P11-08 | Report download endpoints; `docs/API_CONTRACT.md`; API tests | Not started | |
+
+## Phase 12 — Frontend
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P12-01 | Verify Node; create `frontend/` (Vite, React, TypeScript, Tailwind); record versions | Not started | |
+| P12-02 | Design tokens and approved text-safe colours | Not started | D-08 |
+| P12-03 | Assets copied from `assets/branding/` at build time | Not started | No second master |
+| P12-04 | Layout: sidebar, top bar, responsive | Not started | |
+| P12-05 | Reusable components | Not started | Spec section 8 |
+| P12-06 | Typed API client | Not started | |
+| P12-07 | Screens: dashboard, audit runs, documents, reconciliation | Not started | |
+| P12-08 | Screens: anomalies, tax intelligence, audit findings, human review, reports | Not started | |
+| P12-09 | Frontend tests: build, type check, lint, components, axe, no money computed in UI | Not started | T-31..T-34 |
+
+## Phase 13 — Integration & Testing
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P13-01 | End-to-end journey with Playwright | Not started | T-35 |
+| P13-02 | Oracle asserted through the UI and API | Not started | |
+| P13-03 | Full test suite run; record every result | Not started | |
+| P13-04 | Security checklist | Not started | T-36 |
+| P13-05 | `pip-audit` and `npm audit` | Not started | |
+| P13-06 | Docker Compose for API and built frontend; clean-checkout run | Not started | T-37 |
+| P13-07 | Final report; update `MEMORY.md`, README | Not started | |

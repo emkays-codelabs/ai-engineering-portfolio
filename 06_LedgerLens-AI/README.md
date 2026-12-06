@@ -1,11 +1,20 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/ledgerlens-logo-dark.png">
+    <img src="assets/branding/ledgerlens-logo.png" alt="LedgerLens AI logo" width="560">
+  </picture>
+</p>
+
 # LedgerLens AI
 
-**Autonomous Financial Intelligence & Audit Platform** — by [Saffronyx.in](https://saffronyx.in)
-*Designing Intelligent Systems That Last.*
+**Autonomous Financial Intelligence & Audit Platform**
+**By [Saffronyx.in](https://saffronyx.in)** — *Designing Intelligent Systems That Last.*
+
+Brand assets and usage rules: [`assets/branding/README.md`](assets/branding/README.md).
 
 LedgerLens AI ingests a bank statement and vendor invoices, validates the extracted records, stores them in PostgreSQL, reconciles payments against invoices, detects exceptions and produces an evidence-backed audit report. Calculations are deterministic code and SQL; AI only interprets and explains; a human approves every material outcome.
 
-> **Status: design and documentation only.** There is no application code, no migration and no test yet. Nothing below claims that code runs unless it says so. All data is synthetic (fictional company *Northwind Learning Labs Pvt. Ltd.*) and for education only. It is not a production financial or tax system.
+> **Status: Phase 00 (project foundation) complete; no application logic yet. Roadmap: Phases 00–10 core system, 11 FastAPI API, 12 React frontend, 13 integration and testing (`PLAN.md`).** There is configuration, logging and 12 passing foundation tests, but no migration, agent or workflow. Nothing below claims that code runs unless it says so. All data is synthetic (fictional company *Northwind Learning Labs Pvt. Ltd.*) and for education only. It is not a production financial or tax system.
 
 ## Table of contents
 
@@ -60,7 +69,7 @@ flowchart LR
 - Non-invoice items (customer receipts, GST payments, bank charges) categorised, not raised as exceptions.
 - Human review with durable interrupt and resume from PostgreSQL checkpoints.
 - Idempotent reruns: exception fingerprints and unique source keys.
-- CLI-first. No payment, refund or ledger-changing capability exists.
+- Full-stack: FastAPI API and React frontend (planned, Phases 11–12), CLI as an optional utility. No payment, refund or ledger-changing capability exists.
 
 [Back to top](#ledgerlens-ai)
 
@@ -305,13 +314,13 @@ Idempotency: unique source keys, per-attempt reconciliation rows, exception fing
 | Infrastructure | Docker Compose | Decided |
 | LLM | Project-owned `LLMClient`; `FakeLLMClient` for tests; EURI optional | EURI mostly unverified |
 
-Not in the MVP: RAG, vector search, embeddings, a web UI or public API (FastAPI), SQLite, extra agents, payment execution. Full detail: [`docs/Final_Tech_Stack.md`](docs/Final_Tech_Stack.md).
+Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment execution, login and roles (future). The FastAPI API and React frontend are planned (ADR-10, Phases 11–12). Full detail (baseline written before ADR-10): [`docs/Final_Tech_Stack.md`](docs/Final_Tech_Stack.md).
 
 [Back to top](#ledgerlens-ai)
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, and the placeholder `uv run ledgerlens --help`. **Planned (not implemented):** every real `ledgerlens` command and Alembic.
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, the placeholder `uv run ledgerlens --help` and the foundation tests. **Planned (not implemented):** every real `ledgerlens` command and Alembic.
 
 Windows PowerShell, from the repository root:
 
@@ -324,6 +333,7 @@ docker compose exec postgres createdb -U ledgerlens ledgerlens_test    # once
 uv python install 3.12                  # only if Python 3.12 is missing
 uv sync
 uv run ledgerlens --help                # placeholder CLI: no commands yet
+uv run python -m pytest -q              # 12 foundation tests (needs the container running)
 ```
 
 ```powershell
@@ -356,7 +366,8 @@ Service `postgres` (`postgres:17`, container `ledgerlens-postgres`), bound to `1
 | Stop, keep data | `docker compose stop` | Data stays in the volume |
 | Remove container, keep data | `docker compose down` | Volume `ledgerlens_pgdata` survives |
 | **Delete all data** | `docker compose down -v` | **Destroys the database volume. Irreversible.** |
-| Backup / restore | not defined | Unverified; no command is documented yet |
+| Backup | `docker compose exec -T postgres pg_dump -U ledgerlens -Fc ledgerlens > backup.dump` | Verified 06 Dec 2026 on `ledgerlens_test` from Git Bash; PowerShell `>` re-encodes binary, so run it in Git Bash or cmd. `backups/` is git-ignored |
+| Restore | `docker compose exec -T postgres createdb -U ledgerlens ledgerlens_restore` then `docker compose exec -T postgres pg_restore -U ledgerlens -d ledgerlens_restore < backup.dump` | Verified 06 Dec 2026 (exit 0); restore into a new database, never over a live one |
 
 The current compose file reached `healthy` on 06 December 2026.
 
@@ -402,17 +413,17 @@ Categories, not exceptions: TXN-004 customer receipt, TXN-006 GST payment, TXN-0
 
 ## 15. Testing
 
-27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **No repository test exists or has run.** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is not yet a repository test.
+27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **Only T-26 and the foundation tests have run (Phase 00).** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed on Python 3.12.
 
-Planned command: `uv run python -m pytest -q` (pytest is installed; there are no tests to run yet).
+Command: `uv run python -m pytest -q`. Result on 06 December 2026: **12 passed** (6 unit tests for settings and logging, 6 integration tests for T-26 on the PostgreSQL test database). Coverage of `backend/app` is 90 % over the few lines that exist. T-01 to T-25 and T-27 are not written yet.
 
 [Back to top](#ledgerlens-ai)
 
 ## 16. Status and roadmap
 
-Done: frozen documentation baseline (`docs/`), architecture decision records (`adr/`, ADR-01 to ADR-09 all accepted), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, initialised `uv` project (`pyproject.toml`, `uv.lock`, `backend/app/` with a placeholder CLI), and an ad hoc dependency smoke test.
+Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), frozen documentation baseline (`docs/`), architecture decision records (`adr/`, ADR-01 to ADR-09 all accepted), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, initialised `uv` project (`pyproject.toml`, `uv.lock`, `backend/app/` with a placeholder CLI), and an ad hoc dependency smoke test.
 
-Not done: all application logic, migrations, repository tests (including T-26), EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
+Not done: all application logic, migrations, the other 26 tests, EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
 The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-10) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
 
@@ -444,7 +455,9 @@ LedgerLens AI/
 ├── pyproject.toml       project `ledgerlens`, Python >=3.12,<3.13, uv_build
 ├── uv.lock
 ├── docker-compose.yml   PostgreSQL 17 (host port 5433)
-├── backend/app/         Python package (placeholder CLI; other packages are empty skeletons)
+├── backend/app/         Python package (config, logging, placeholder CLI; other packages are empty skeletons)
+├── frontend/            React prototype with demo data (`npm run dev`)
+├── assets/branding/     brand assets, source of truth (logo variants)
 ├── alembic.ini, alembic/  migration skeleton (not configured)
 ├── tests/               test directory skeleton (no tests yet)
 ├── data/, reports/      git-ignored local inputs and generated output
@@ -532,7 +545,7 @@ Precedence: `material/` and `CLAUDE.md` rules, then `docs/` (`LLD.md` wins among
 | **RECONEX** | Reconciliation agent |
 | **Result hash** | SHA-256 over the unresolved set, used for no-progress detection |
 | **SENTRIX** | Fraud and anomaly agent |
-| **Smoke test** | Check that the full dependency set works together on Python 3.12.x; passed ad hoc on 06 Dec 2026, repository test T-26 still to write |
+| **Smoke test** | Check that the full dependency set works together on Python 3.12.x; passed ad hoc and as repository test T-26 on 06 Dec 2026 |
 | **TAXORA** | Tax-intelligence agent |
 | **`txn_category`** | `VENDOR_PAYMENT`, `CUSTOMER_RECEIPT`, `GST_STATUTORY_PAYMENT`, `BANK_CHARGE`, `OTHER` |
 | **uv** | Python package and environment manager used by this project |

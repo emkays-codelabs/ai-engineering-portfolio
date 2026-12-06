@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "LedgerLens AI - Autonomous Financial Intelligence & Audit Platform"
 readme = "README.md"
 authors = [
-    { name = "Mahesh Kumar", email = "mp.edu76@mail.com" }
+    { name = "Mahesh Kumar" }
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -43,3 +43,23 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["backend", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend", "tests/integration"]
+addopts = "-ra"
+markers = [
+    "integration: needs the PostgreSQL test database (docker compose up -d)",
+]
+
+[tool.coverage.run]
+source = ["backend/app"]
+branch = true

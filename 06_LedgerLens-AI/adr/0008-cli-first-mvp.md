@@ -1,6 +1,6 @@
 # ADR-08: CLI-first MVP; FastAPI and any dashboard are deferred
 
-**Status:** Accepted (owner approval, 06 December 2026) | **Date:** 06 December 2026
+**Status:** Superseded by [ADR-10](0010-full-stack-product.md) (06 December 2026). Originally Accepted on 06 December 2026. Kept for history.
 
 ## Context
 `CLAUDE.md` makes the MVP CLI-first and forbids a frontend or public API unless the approved plan schedules one.

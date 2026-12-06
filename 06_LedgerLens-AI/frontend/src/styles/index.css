@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0b1f3a;
+  --color-deep: #123b63;
+  --color-teal: #00a88f;
+  --color-teal-text: #007a68;
+  --color-bg: #f5f8fc;
+  --color-surface-2: #edf3f9;
+  --color-line: #dfe7f0;
+  --color-ink: #172b4d;
+  --color-ink-2: #566579;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-bad: #dc2626;
+  --color-info: #2563eb;
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+html { font-size: 90%; } /* zoomed out a little: every rem-based size scales together */
+html, body, #root { height: 100%; }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-deep); outline-offset: 2px; }
+
+/* ---------- LedgerLens visual language: paper, ledger rules, lens ---------- */
+.font-display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.01em; }
+
+.paper {
+  background-color: #f7f9fc;
+  background-image:
+    radial-gradient(1200px 500px at 85% -10%, rgba(0,168,143,0.10), transparent 60%),
+    radial-gradient(900px 480px at -10% 10%, rgba(18,59,99,0.08), transparent 55%),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(18,59,99,0.055) 31px, rgba(18,59,99,0.055) 32px);
+}
+.paper-dots {
+  background-color: var(--color-bg);
+  background-image: radial-gradient(rgba(18,59,99,0.10) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.mint {
+  background-color: #e8f6f3;
+  background-image:
+    radial-gradient(800px 500px at 100% 0%, rgba(0,168,143,0.22), transparent 60%),
+    radial-gradient(600px 400px at 0% 100%, rgba(37,99,235,0.10), transparent 60%),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(18,59,99,0.06) 31px, rgba(18,59,99,0.06) 32px);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 70ms); }
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; animation: marquee 48s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+
+/* The lens scans six ledger rows in a 9 s loop. */
+@keyframes lens {
+  0%,12% { transform: translateY(0); } 16.66%,28.66% { transform: translateY(var(--rh)); }
+  33.33%,45.33% { transform: translateY(calc(var(--rh) * 2)); } 50%,62% { transform: translateY(calc(var(--rh) * 3)); }
+  66.66%,78.66% { transform: translateY(calc(var(--rh) * 4)); } 83.33%,95% { transform: translateY(calc(var(--rh) * 5)); }
+  100% { transform: translateY(0); }
+}
+@keyframes flag {
+  0% { background: rgba(255,255,255,0); transform: none; box-shadow: none; }
+  3%,14% { background: var(--flag, rgba(0,168,143,.14)); transform: scale(1.03); box-shadow: 0 14px 28px -14px rgba(18,59,99,.45); }
+  17%,100% { background: rgba(255,255,255,0); transform: none; box-shadow: none; }
+}
+@keyframes reveal { 0% { opacity: 0; transform: scale(.85); } 3%,14% { opacity: 1; transform: none; } 17%,100% { opacity: 0; transform: scale(.85); } }
+.lens-ring { animation: lens 9s cubic-bezier(.6,0,.3,1) infinite; }
+.lens-row { transform-origin: center; position: relative; animation: flag 9s infinite; animation-delay: calc(var(--i) * 1.5s - 1.5s); }
+.lens-tag { animation: reveal 9s infinite; animation-delay: calc(var(--i) * 1.5s - 1.5s); }
+
+.card-lift { transition: transform .2s ease, box-shadow .2s ease; }
+.card-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgba(11,31,58,.28); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .marquee, .lens-ring, .lens-row, .lens-tag { animation: none !important; opacity: 1; transform: none; }
+}
+
+/* ---------- Landing page motion ---------- */
+html { scroll-behavior: smooth; }
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--d, 0) * 90ms); }
+.reveal.in { opacity: 1; transform: none; }
+@keyframes dashflow { to { stroke-dashoffset: -28; } }
+.flow { stroke-dasharray: 5 7; animation: dashflow 1.4s linear infinite; }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.floaty { animation: floaty 5s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 400ms); }
+@keyframes pulse-ring { 0% { r: 6; opacity: .7; } 100% { r: 16; opacity: 0; } }
+.pulse-ring { animation: pulse-ring 2s ease-out infinite; }
+@keyframes scanline { 0%,100% { transform: translateY(0); } 50% { transform: translateY(86px); } }
+.scanline { animation: scanline 3.2s ease-in-out infinite; }
+@keyframes growbar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.bar { transform-origin: bottom; transform: scaleY(0); }
+.in .bar, .bar.in { animation: growbar .9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d, 0) * 90ms); }
+@keyframes drawline { to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.in .draw, .draw.in { animation: drawline 1.6s ease forwards; }
+@keyframes orbit { to { offset-distance: 100%; } }
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--color-teal); transform: scaleX(0); transition: transform .25s ease; }
+.nav-link:hover::after, .nav-link[data-active="true"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .flow, .floaty, .pulse-ring, .scanline { animation: none !important; }
+  .bar { transform: none; animation: none !important; }
+  .draw { stroke-dashoffset: 0; animation: none !important; }
+}

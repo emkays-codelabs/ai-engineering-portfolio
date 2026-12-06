@@ -33,7 +33,7 @@ If documents conflict, report it and record an explicit decision; never pick one
   On the supplied data the retry runs once and exits `NO_PROGRESS`.
 - Oracle: exactly eight exceptions (`docs/LLD.md` section 14). Discover them by logic; never hardcode ids; never edit seed
   data to make a test pass.
-- CLI-first; PostgreSQL only; no frontend, public API, RAG, embeddings or extra agents in the MVP.
+- PostgreSQL only; FastAPI API (Phase 11) and React frontend (Phase 12) per ADR-10, after the core system is proven; CLI optional; no RAG, embeddings, login system or extra agents.
 - EURI is optional and mostly UNVERIFIED; it stays behind `LLMClient`. See `.claude/rules/llm.md`.
 - `.claude/rules/finance.md` and `database.md` apply to every change.
 

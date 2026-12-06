@@ -27,6 +27,7 @@ flowchart LR
 | 4 | `LLD.md` | **Canonical**: graph, cascade vs retry, PostgreSQL DDL and seed, oracle, 27 tests |
 | 5 | `System_Design.md` | Consolidated system and technical design, EURI architecture |
 | 6 | `Final_Tech_Stack.md` | Technology decisions, uv, agent/stage matrices, EURI verification status |
+| – | `FRONTEND_DESIGN_SPEC.md` | **Approved light-theme frontend spec (ADR-10), not frozen, not part of the frozen baseline.** Design tokens and screens for the Phase 12 frontend |
 | – | `../Project_Tree.md` (repository root) | Planned repository structure; not part of this folder |
 
 The v1.0 drafts and an earlier FastAPI/React technology baseline were removed on the owner's instruction; only this set is maintained.

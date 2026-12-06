@@ -1,1 +1,59 @@
-"""Application settings (pydantic-settings). Skeleton: not implemented."""
+"""Application settings. The only module that reads the environment (CLAUDE.md section 9).
+
+Defaults for thresholds follow docs/LLD.md section 2 and are uncalibrated.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed configuration loaded from environment variables and an optional `.env` file."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+
+    # Database. No default: a missing URL must fail loudly, never fall back to a guess.
+    database_url: SecretStr
+    test_database_url: SecretStr | None = None
+
+    # LLM layer (EURI behaviour is unverified; both switches stay off by default).
+    llm_enabled: bool = False
+    euri_vision_enabled: bool = False
+    euri_api_key: SecretStr | None = None
+    euri_base_url: str = "https://api.euron.one/api/v1/euri"
+    euri_model_vision: str = "euri-vision"
+    euri_model_smart: str = "euri-chat-smart"
+    euri_model_reasoning: str = "euri-reasoning"
+    euri_model_fast: str = "euri-chat-fast"
+
+    # Paths and logging.
+    data_dir: Path = Path("data")
+    reports_dir: Path = Path("reports")
+    log_level: str = "INFO"
+
+    # Thresholds (docs/LLD.md section 2). Money tolerances are Decimal, never float.
+    amount_tolerance_inr: Decimal = Decimal("0.00")
+    tax_tolerance_inr: Decimal = Decimal("0.01")
+    date_window_days: int = 5
+    retry_date_windows: list[int] = Field(default_factory=lambda: [10, 15])
+    fuzzy_min_similarity: float = 0.85
+    min_confidence_auto: float = 0.90
+    max_extraction_repairs: int = 2
+    max_reconciliation_retries: int = 2
+    max_reviewer_investigations: int = 1
+    duplicate_close_days: int = 3
+    duplicate_lookback_days: int = 30
+    unusual_amount_multiple: int = 5
+    high_risk_severities: list[str] = Field(default_factory=lambda: ["HIGH"])
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the process-wide settings, built once. Tests call `get_settings.cache_clear()`."""
+    return Settings()  # type: ignore[call-arg]  # database_url comes from the environment

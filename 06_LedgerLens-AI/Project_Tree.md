@@ -16,6 +16,8 @@ LedgerLens AI/
 ├── .gitignore                       # exists
 ├── .env.example                     # exists: placeholders only; real .env is never committed
 ├── Project_Tree.md                  # exists: this file (repository structure)
+├── frontend/                        # exists: React + Vite + TypeScript prototype with demo data (Phase 12 in progress)
+├── assets/branding/                 # exists: source of truth for brand assets (README.md + 5 PNG variants)
 ├── PLAN.md                          # exists: 10-phase implementation roadmap (Phases 00-10)
 ├── TASK_TRACKER.md                  # exists: task-level tracking for PLAN.md
 ├── adr/                             # exists: architecture decision records ADR-01..ADR-09 (README.md index)
@@ -37,12 +39,14 @@ LedgerLens AI/
 │   └── README.txt
 ├── docs/                            # exists: Markdown only
 │   ├── BRD.md   PRD.md   HLD.md   LLD.md   System_Design.md   Final_Tech_Stack.md   # frozen baseline, read-only
+│   ├── FRONTEND_DESIGN_SPEC.md      # exists: future-scope frontend design draft (not frozen, not MVP)
 │   └── README.md                    # documentation index (not frozen)
 ├── backend/                         # exists: Python code (`module-root` in pyproject.toml)
 │   └── app/
 │       ├── __init__.py                  # exists
 │       ├── cli.py                       # exists: placeholder Typer app (`--help` only); commands in docs/LLD.md section 13 are planned
-│       ├── config.py                    # pydantic-settings; the only place that reads the environment
+│       ├── config.py                    # exists: pydantic-settings; the only place that reads the environment
+│       ├── logging_config.py            # exists: structured JSON logging
 │       ├── agents/                      # nexus, docuvision, reconex, sentrix, taxora, auditra
 │       ├── graph/                       # state, nodes, edges, builder, checkpointing, retry_policy
 │       ├── llm/                         # base (LLMClient), fake (FakeLLMClient), euri (EuriLLMClient, after verification)
@@ -55,8 +59,10 @@ LedgerLens AI/
 │       └── reporting/                   # CSV and PDF
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep
-└── tests/                           # skeleton (repository root; no tests yet)
-    ├── unit/   integration/   graph/   oracle/
+└── tests/                           # conftest.py; 12 tests (Phase 00)
+    ├── unit/                        # test_config.py, test_logging_config.py
+    ├── integration/                 # test_dependency_smoke.py (T-26), smoke_graph.py
+    ├── graph/   oracle/             # empty
     └── fixtures/malformed/          # generated malformed PDFs
 ```
 
@@ -91,11 +97,11 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | Item | Status |
 |---|---|
 | `CLAUDE.md`, `.claude/`, `adr/`, `.gitignore`, `.env.example`, `docker-compose.yml`, `material/`, `docs/` | exists (the six design documents in `docs/` are frozen; ADR-01..09 accepted) |
-| `MEMORY.md`, `README.md`, `Project_Tree.md`, `PLAN.md`, `TASK_TRACKER.md` | exists |
+| `MEMORY.md`, `README.md`, `Project_Tree.md`, `PLAN.md`, `TASK_TRACKER.md`, `assets/branding/` | exists |
 | `.git/` | exists, no commits yet |
 | `.venv/` | local, git-ignored |
 | `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` is a placeholder) |
-| `alembic.ini`, `alembic/`, `tests/`, `data/`, `reports/`, `backend/app/` sub-packages | empty skeletons (docstring-only modules, `.gitkeep`); no implementation has started |
+| `alembic.ini`, `alembic/`, `tests/`, `data/`, `reports/`, `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`) except `config.py`, `logging_config.py` and `tests/` (Phase 00); no domain logic yet |
 
 ---
 

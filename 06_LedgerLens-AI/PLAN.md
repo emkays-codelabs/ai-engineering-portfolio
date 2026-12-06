@@ -1,9 +1,9 @@
-# PLAN.md — LedgerLens AI implementation roadmap (Phases 00–10)
+# PLAN.md — LedgerLens AI implementation roadmap (Phases 00–13)
 
 **Project:** LedgerLens AI — Autonomous Financial Intelligence & Audit Platform · **Brand:** By Saffronyx.in
-**Status:** Approved roadmap (owner instruction, 06 December 2026). Task-level status lives in [`TASK_TRACKER.md`](TASK_TRACKER.md).
+**Status:** Approved roadmap (owner instruction, 06 December 2026); extended to Phases 11–13 by ADR-10 (full-stack product, same date). Task-level status lives in [`TASK_TRACKER.md`](TASK_TRACKER.md).
 **Source of truth:** `material/` → frozen `docs/` (`LLD.md` canonical) → `adr/` → `MEMORY.md` → code (`CLAUDE.md` §1).
-This plan changes no requirement. It orders the work the frozen documents already define. It does not replace them.
+This plan orders the work the frozen documents define. ADR-10 supersedes their "CLI-first, no frontend or API" statements; no other requirement changes.
 
 ## 1. Principles
 
@@ -11,7 +11,7 @@ This plan changes no requirement. It orders the work the frozen documents alread
 - Deterministic code and PostgreSQL calculate, match, persist and decide. An LLM may extract, explain and rank candidates; it never confirms a match, resolves an exception or approves a ledger change.
 - `Decimal` in Python; `NUMERIC(18,2)` in PostgreSQL. PostgreSQL only; no SQLite.
 - The matching cascade is one deterministic pass; a bounded retry is a separate execution with changed inputs; human review is a routing outcome.
-- CLI-first. No frontend, public API, RAG, payment or refund execution.
+- Full-stack product (ADR-10): the FastAPI API and React frontend are the primary interface; the CLI is an optional utility. Access control stays simple: a recorded reviewer name, API bound to `127.0.0.1`, no login system. The backend (Phases 00–10) is proven before the API and UI. No RAG, payment or refund execution. No financial logic in React; money crosses the API as decimal strings.
 - Every phase ends only when its acceptance criteria pass. Record exact commands and results; never claim an unrun test as passed.
 
 ## 2. Phase map
@@ -28,9 +28,12 @@ This plan changes no requirement. It orders the work the frozen documents alread
 | 07 | AUDITRA & Reporting | Audit reporting engine | AUDITRA | BR-009, BR-010, BR-011 | T-27 |
 | 08 | NEXUS | Autonomous workflow | NEXUS | BR-010, BR-012, BR-019, BR-020 | T-17, T-18, T-25 |
 | 09 | EURI & System Integration | Integrated AI system | all | BR-018 | T-20, T-21 |
-| 10 | Testing, Validation & Demo | Validated MVP | all | BR-009, BR-011, BR-013 | T-24 and the full suite |
+| 10 | Backend Validation & Demo | Validated core system (service and CLI level) | all | BR-009, BR-011, BR-013 | T-24 and T-01..T-27 |
+| 11 | FastAPI & REST API | Documented `/api/v1` over the services | – | ADR-10 | T-28, T-29, T-30 |
+| 12 | Frontend | React application on the design spec | – | ADR-10, design spec | T-31..T-34 |
+| 13 | Integration & Testing | Validated full-stack product | all | ADR-10 | T-35, T-36, T-37 |
 
-Dependencies are linear except where noted: 00 → 01 → 02 → {03, 04, 05, 06} → 07 → 08 → 09 → 10. Phases 03–06 depend on 02 and may start in any order, but they touch shared schemas, so run them in sequence unless the file scopes are independent.
+Dependencies are linear except where noted: 00 → 01 → 02 → {03, 04, 05, 06} → 07 → 08 → 09 → 10 → 11 → 12 → 13. Nothing in 11–13 starts before the oracle passes in Phase 10. Phases 03–06 depend on 02 and may start in any order, but they touch shared schemas, so run them in sequence unless the file scopes are independent.
 
 ### Interpretation of the roadmap against the frozen documents
 
@@ -53,6 +56,8 @@ If the owner wants these moved, record it as an ADR first.
 4. Docker Compose PostgreSQL 17 on host port 5433, a test database and a documented backup/restore.
 5. Developer standards: pytest, ruff, coverage settings, test layout, conftest and the hook scripts.
 6. T-26: the repository dependency smoke test.
+
+**Status: complete on 06 December 2026** (see `TASK_TRACKER.md`).
 
 **Already in place:** `uv` project, `pyproject.toml`, placeholder Typer CLI, Compose file, `.env.example`, `.gitignore`, `.claude/` rules, `CLAUDE.md`, frozen `docs/`, accepted `adr/`.
 
@@ -115,7 +120,7 @@ If the owner wants these moved, record it as an ADR first.
 
 **Goal:** audit findings, human review capture and reports.
 
-**Scope:** finding classification and ranking; evidence traceability from finding to transaction, invoice, file and page; review decisions (reviewer, decision, timestamp, comment; append-only); `generate_audit_report` producing CSV and PDF with Pandas and ReportLab; templated narrative that works with the LLM disabled.
+**Scope:** finding classification and ranking; evidence traceability from finding to transaction, invoice, file and page; review decisions (reviewer name, decision, timestamp, comment; append-only); `generate_audit_report` producing CSV and PDF with Pandas and ReportLab; templated narrative that works with the LLM disabled.
 
 **Acceptance:** T-27 passes: both artifacts exist and every finding lists its source ids; an exception cannot reach a resolved state without a recorded human decision.
 
@@ -123,7 +128,7 @@ If the owner wants these moved, record it as an ADR first.
 
 **Goal:** the LangGraph workflow of `LLD.md` §4, on PostgreSQL checkpoints.
 
-**Scope:** graph state; the 14 canonical nodes; the conditional edges of §4.2 and no others; two bounded cycles (repair, retry); `retry_decision_node` with changed inputs and `result_hash` no-progress detection; `human_review_node` interrupt and resume; terminal failure routes to `completion_node` with status `FAILED`; CLI commands `run`, `status`, `review list`, `review submit`, `resume`, `report`; workflow events.
+**Scope:** graph state; the 14 canonical nodes; the conditional edges of §4.2 and no others; two bounded cycles (repair, retry); `retry_decision_node` with changed inputs and `result_hash` no-progress detection; `human_review_node` interrupt and resume; terminal failure routes to `completion_node` with status `FAILED`; the workflow is started by a service call (the API runs it as a background task in Phase 11; no worker, queue, Celery or Redis); CLI commands `db upgrade`, `run`, `status`, `review list`, `review submit`, `resume`, `report` as an optional utility over the same services; workflow events.
 
 **Acceptance:** T-17 (the dataset exits `NO_PROGRESS` after one retry; a fixture exhausts the bound), T-18 (interrupt and resume after a process restart from the PostgreSQL checkpoint) and the repair part of T-25 pass; the code, diagram and documentation list the same nodes and edges.
 
@@ -135,15 +140,39 @@ If the owner wants these moved, record it as an ADR first.
 
 **Acceptance:** T-20 (the full pipeline with no network and no credentials) and T-21 (invalid JSON, inconsistent totals and values absent from the page are rejected) pass. Capabilities not verified stay unintegrated and labelled unverified.
 
-## 13. Phase 10 — Testing, validation and MVP demonstration
+## 13. Phase 10 — Backend validation and demonstration
 
-**Goal:** prove the MVP end to end.
+**Goal:** prove the backend end to end at service and CLI level, before any API or UI.
 
-**Scope:** the full oracle run (T-24: exactly eight exceptions with the expected sources); a clean-fixture run that completes with no review gate; failure and malformed-input paths; report verification; coverage report; README quickstart check on a clean checkout; final demonstration of one audit workflow from ingestion to human-reviewed findings and reports.
+**Scope:** the full oracle run (T-24: exactly eight exceptions with the expected sources); a clean-fixture run that completes with no review gate; failure and malformed-input paths; report verification; coverage report; README quickstart check on a clean checkout; final demonstration of one audit workflow from ingestion to human-reviewed findings and reports (review submitted through the service layer or the CLI; the web screen arrives in Phase 12).
 
 **Acceptance:** all 27 tests have an executed result recorded; the oracle matches; `MEMORY.md` and the documentation state the true status; remaining risks are listed.
 
-## 14. Cross-phase requirements
+## 14. Phase 11 — FastAPI application and REST API
+
+**Goal:** a documented `/api/v1` over the existing services (ADR-10).
+
+**Scope:** FastAPI app and routers; OpenAPI contract in `docs/API_CONTRACT.md`; request and response schemas with money as decimal strings; error model; PDF upload endpoint (extension, MIME type, size); endpoints to start a run (background task, same process), read run status, documents, transactions and matches, exceptions, findings, tax differences, review items, submit a review decision (reviewer name required) and download reports; `/health`; the API binds to `127.0.0.1` by default. The API calls services only and calculates nothing. Dependencies (FastAPI, uvicorn, python-multipart, httpx for tests) are pinned with `uv add`.
+
+**Acceptance:** T-28 (OpenAPI valid; money fields are strings), T-29 (upload rejects a wrong type, an oversize file and a malformed PDF), T-30 (a full run through the API yields the eight oracle exceptions; a review decision is recorded with the reviewer name; an empty reviewer name is rejected).
+
+## 15. Phase 12 — Frontend
+
+**Goal:** the React application on the light-theme design specification.
+
+**Scope:** verify the Node version; `frontend/` with Vite, React, TypeScript and Tailwind (versions pinned and recorded); design tokens and the approved text-safe colours from `docs/FRONTEND_DESIGN_SPEC.md`; assets copied from `assets/branding/` at build time (no second master); layout (sidebar, top bar, responsive); reusable components (KPI card, table, status badge, severity indicator, amount display, timeline, evidence panel, confirmation dialog, empty, loading and error states); the screens of the spec section 7 (dashboard, audit runs, documents, reconciliation, anomalies, tax intelligence, audit findings, human review, reports) calling the API; typed API client. The UI displays server values only; an LLM suggestion is labelled unverified; review actions use a confirmation dialog.
+
+**Acceptance:** T-31 (build, type check and lint pass), T-32 (component tests: each screen renders its loading, empty, error and data states), T-33 (no screen computes or changes a monetary value; amounts equal the API strings), T-34 (axe finds no serious violations; keyboard navigation works).
+
+## 16. Phase 13 — Integration and testing
+
+**Goal:** prove the whole product.
+
+**Scope:** an end-to-end journey (Playwright: upload the supplied documents, run, wait for review, record a decision, download CSV and PDF) asserting the eight oracle exceptions; the complete test suite; a security checklist (upload abuse, headers, secrets, localhost binding) and dependency audits (`pip-audit`, `npm audit`); Docker Compose for the API and the built frontend; a clean-checkout run of the documented quick start; final report.
+
+**Acceptance:** T-35 (end-to-end oracle journey passes), T-36 (security checklist and dependency audits recorded, open findings listed), T-37 (clean-checkout run succeeds). All results are recorded as executed.
+
+## 17. Cross-phase requirements
 
 1. **Testing:** unit tests with every domain module; integration tests with repositories and tools; no SQLite; fake LLM only.
 2. **Financial correctness:** `Decimal` and `NUMERIC(18,2)`.
@@ -153,7 +182,7 @@ If the owner wants these moved, record it as an ADR first.
 6. **Observability:** workflow status, failures, latency, retry counts and LLM usage in `workflow_events` and structured logs; no secrets or document bodies.
 7. **Evidence traceability:** every finding links to its source records, file and page.
 
-## 15. Governance
+## 18. Governance
 
 - `docs/` is frozen. A required change needs owner approval, an ADR in `adr/` and a `MEMORY.md` update.
 - Decisions the owner still owns: the PostgreSQL image tag (`postgres:17` provisional), calibration of numeric defaults, and the missing `01_Assignment_Brief.pdf`.

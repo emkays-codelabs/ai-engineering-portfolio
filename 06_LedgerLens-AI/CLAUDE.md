@@ -10,6 +10,8 @@ truth.
 1. Source of truth and document precedence
 Before making architectural or implementation changes, inspect the
 current repository and read the relevant project documents.
+ADR-10 supersedes the "CLI-first, no frontend or API" statements in the
+frozen documents; the frozen documents are not edited.
 Use this precedence order:
 Approved assignment brief and supplied source materials in
 `material/`
@@ -37,8 +39,13 @@ and matching. - Explain findings with traceable evidence. - Support
 human review and approval for material exceptions. - Never initiate
 payments, refunds or other movement of money. - Avoid silently modifying
 source records or financial data.
-The MVP is CLI-first. Do not introduce a frontend or public API unless
-the approved plan explicitly schedules it.
+The product is a full-stack application (ADR-10, which supersedes
+ADR-08): a React frontend and a FastAPI REST API are the primary
+interface; the Typer CLI is an optional utility. `PLAN.md` schedules
+the API in Phase 11 and the frontend in Phase 12, after the core system
+is proven in Phases 00-10. Do not start them early.
+Financial calculations and business rules never live in the frontend;
+money crosses the API as decimal strings.
 3. Approved architecture
 Technology baseline
 Layer                                Approved choice
@@ -59,7 +66,10 @@ Scanned-document understanding       EURI Vision, only when required
 Financial arithmetic                 Python `Decimal`
 Monetary database columns            PostgreSQL `NUMERIC(18,2)`
 Reporting                            Pandas and ReportLab
-CLI                                  Typer
+CLI                                  Typer (optional utility)
+HTTP API                             FastAPI under `/api/v1` (Phase 11)
+Frontend                             React, Vite, TypeScript (Phase 12), light-theme design spec
+Access control                       Simple: recorded reviewer name, API on `127.0.0.1`; no login system (ADR-10)
 Tests                                pytest with a PostgreSQL test database
 Local infrastructure                 Docker Compose
 LLM provider abstraction             Project-owned `LLMClient` interface
@@ -286,10 +296,10 @@ old one rather than rewriting history.
 meaningful approved decision changes; do not use it as a substitute for
 detailed specifications.
 11. Scope control
-For the MVP, do not add these unless the approved requirements are
-formally changed:
+Do not add these unless the approved requirements are formally changed
+(a frontend and API are in scope under ADR-10; login, roles and
+two-person approval are future scope):
 RAG, vector search, Weaviate or embedding pipelines.
-A web dashboard or frontend.
 Payment execution or refund automation.
 Unrequested microservices or distributed infrastructure.
 Unverified EURI integrations.
