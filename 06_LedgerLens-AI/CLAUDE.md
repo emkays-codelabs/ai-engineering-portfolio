@@ -11,7 +11,9 @@ truth.
 Before making architectural or implementation changes, inspect the
 current repository and read the relevant project documents.
 ADR-10 supersedes the "CLI-first, no frontend or API" statements in the
-frozen documents; the frozen documents are not edited.
+design documents. Under ADR-11, `docs/BRD.md` and `docs/PRD.md` stay frozen
+(change only with owner approval and an ADR); HLD, LLD, System Design and
+Final Tech Stack are living and are updated in the same change as the code.
 Use this precedence order:
 Approved assignment brief and supplied source materials in
 `material/`

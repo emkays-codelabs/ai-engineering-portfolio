@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; all others are accepted (owner approval, 06 December 2026); `CLAUDE.md` wins on conflict. The same decisions appear in summary form in `docs/HLD.md` section 10.
+Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; ADR-11 changes the documentation freeze policy; all others are accepted (owner approval, 06 December 2026); `CLAUDE.md` wins on conflict. The same decisions appear in summary form in `docs/HLD.md` section 10.
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -14,5 +14,6 @@ Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; all others are accepted (
 | [ADR-08](0008-cli-first-mvp.md) | CLI-first MVP; FastAPI and dashboard deferred | Superseded by ADR-10 |
 | [ADR-09](0009-python-3-12-uv-venv.md) | Python 3.12.x, managed with uv in a `.venv` | Accepted |
 | [ADR-10](0010-full-stack-product.md) | Full-stack product: React, FastAPI, authentication and RBAC; supersedes ADR-08 | Accepted |
+| [ADR-11](0011-living-design-docs.md) | BRD and PRD stay frozen; HLD, LLD, System Design and Final Tech Stack are living | Accepted |
 
 Format: Status, Context, Decision, Consequences, Related. Change a decision by adding a new ADR that supersedes the old one; do not rewrite history.

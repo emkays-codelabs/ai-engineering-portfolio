@@ -237,5 +237,5 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | P13-04 | Security checklist | Not started | T-36 |
 | P13-05 | `pip-audit` and `npm audit` | Not started | |
 | P13-06 | Docker Compose for API and built frontend; clean-checkout run | Not started | T-37 |
-| P13-07 | Documentation reconciliation: drift list, owner approval and ADR, as-built update of the frozen docs, re-freeze, portfolio sync | Not started | Final task; see PLAN §16 |
+| P13-07 | Documentation consistency check of all docs against the as-built code; requirements check; portfolio sync | Not started | Final task; ADR-11; see PLAN §16 |
 | P13-08 | Final report; update `MEMORY.md`, README | Not started | |

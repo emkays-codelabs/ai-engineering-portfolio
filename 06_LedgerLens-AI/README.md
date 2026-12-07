@@ -421,7 +421,7 @@ Command: `uv run python -m pytest -q`. Result on 06 December 2026: **12 passed**
 
 ## 16. Status and roadmap
 
-Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), frozen documentation baseline (`docs/`), architecture decision records (`adr/`, ADR-01 to ADR-09 all accepted), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, initialised `uv` project (`pyproject.toml`, `uv.lock`, `backend/app/` with a placeholder CLI), and an ad hoc dependency smoke test.
+Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, initialised `uv` project (`pyproject.toml`, `uv.lock`, `backend/app/` with a placeholder CLI), and an ad hoc dependency smoke test.
 
 Not done: all application logic, migrations, the other 26 tests, EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
@@ -463,7 +463,7 @@ LedgerLens AI/
 ├── data/, reports/      git-ignored local inputs and generated output
 ├── .claude/             agents, rules, skills and a pre-commit hook
 ├── adr/                 architecture decision records ADR-01 to ADR-09
-├── docs/                frozen BRD, PRD, HLD, LLD, System_Design, Final_Tech_Stack + README (Markdown only)
+├── docs/                BRD, PRD (frozen), HLD, LLD, System_Design, Final_Tech_Stack (living) + README (Markdown only)
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 

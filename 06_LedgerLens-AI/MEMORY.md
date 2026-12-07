@@ -11,14 +11,14 @@ Concise project memory. Detail lives in `docs/`; `CLAUDE.md` wins on conflict.
 - Non-invoice items are categories, not exceptions. Overpayment is its own exception type.
 - Expected exceptions on the supplied data: exactly eight (`docs/LLD.md` §14).
 - EURI sits behind `LLMClient`; `FakeLLMClient` for tests; routing is never decided by an LLM.
-- ADR-01..07 and 09 are Accepted; ADR-08 is superseded by ADR-10 (Accepted); change one only with a superseding ADR.
+- ADR-01..07, 09 and 11 are Accepted; ADR-08 is superseded by ADR-10 (Accepted); change one only with a superseding ADR.
 - Code package is `backend/app/` (script `ledgerlens = "app.cli:app"`, `uv_build`, `module-root = "backend"`). The project is initialised; `uv run ledgerlens --help` works. `tests/` and `alembic/` are at the repository root (owner-supplied structure, 06 December 2026); empty skeleton files exist for every planned package, with no logic.
 - `PLAN.md` (Phases 00-10, owner roadmap) and `TASK_TRACKER.md` (task status) are in the root; the six frozen docs are unchanged. Duplicate and overpayment rules are written as pure functions in Phase 02 and wired into SENTRIX in Phase 05.
 - Downstream rules read only the latest reconciliation attempt; earlier attempts are history (`docs/LLD.md` §5.4).
 - One payment settling several invoices is future scope, not MVP.
 - Local Postgres uses host port 5433 (5432 is taken by another project's container). Connect with `127.0.0.1`, not `localhost` (about 8 s slower on this machine).
 
-- `docs/` (BRD, PRD, HLD, LLD, System_Design, Final_Tech_Stack) is a frozen baseline, set read-only on disk on 06 December 2026. Changes need owner approval and an ADR in `adr/`. Unfreeze with `chmod u+w docs/<file>.md`.
+- Documentation policy (ADR-11, 07 December 2026): `docs/BRD.md` and `docs/PRD.md` are frozen and read-only; HLD, LLD, System_Design and Final_Tech_Stack are living, updated with the code (writable on disk); the oracle (LLD §14) changes only via documented owner review; no drift log. Earlier rule, now superseded for the four design docs: all six frozen on 06 December 2026. Frozen changes need owner approval and an ADR in `adr/`. Unfreeze with `chmod u+w docs/<file>.md`.
 
 ## Honest status
 - Frontend prototype exists in `frontend/` (React, Vite, TypeScript, Tailwind, Recharts, Lucide; demo data, no backend). Build passes; browser behaviour not yet verified by Claude; no frontend tests.

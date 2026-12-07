@@ -38,7 +38,7 @@ LedgerLens AI/
 │   ├── 04_database_schema_and_seed.sql
 │   └── README.txt
 ├── docs/                            # exists: Markdown only
-│   ├── BRD.md   PRD.md   HLD.md   LLD.md   System_Design.md   Final_Tech_Stack.md   # frozen baseline, read-only
+│   ├── BRD.md   PRD.md   HLD.md   LLD.md   System_Design.md   Final_Tech_Stack.md   # BRD, PRD frozen (read-only); HLD, LLD, System_Design, Final_Tech_Stack living (ADR-11)
 │   ├── FRONTEND_DESIGN_SPEC.md      # exists: future-scope frontend design draft (not frozen, not MVP)
 │   └── README.md                    # documentation index (not frozen)
 ├── backend/                         # exists: Python code (`module-root` in pyproject.toml)
@@ -96,7 +96,7 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 
 | Item | Status |
 |---|---|
-| `CLAUDE.md`, `.claude/`, `adr/`, `.gitignore`, `.env.example`, `docker-compose.yml`, `material/`, `docs/` | exists (the six design documents in `docs/` are frozen; ADR-01..09 accepted) |
+| `CLAUDE.md`, `.claude/`, `adr/`, `.gitignore`, `.env.example`, `docker-compose.yml`, `material/`, `docs/` | exists (BRD and PRD in `docs/` are frozen, the other four design documents are living (ADR-11); ADR-01..09 and 11 accepted) |
 | `MEMORY.md`, `README.md`, `Project_Tree.md`, `PLAN.md`, `TASK_TRACKER.md`, `assets/branding/` | exists |
 | `.git/` | exists, no commits yet |
 | `.venv/` | local, git-ignored |
