@@ -28,6 +28,10 @@ Concise project memory. Detail lives in `docs/`; `CLAUDE.md` wins on conflict.
 - Not verified: EURI chat/vision/PDF/JSON-mode and `https://euron.one/euri` (returned only a title); Mermaid rendering; the full Alembic baseline; the 14-node graph on the checkpointer. Backup/restore (`pg_dump -Fc` / `pg_restore`) verified on the test database.
 - `assets/branding/` is the source of truth for brand assets (owner decision, 06 December 2026; `public/` was removed). Palette: Navy #0B1F3A, Deep Blue #123B63, Teal #00A88F, White. No SVG master exists.
 
+## Owner decisions (07 December 2026)
+- D-02: Postgres pinned to `postgres:17.12`. D-03: use LLD numeric defaults, calibrate in Phase 02. D-04: proceed without `01_Assignment_Brief.pdf`; not assumed equal to the Client Requirements Document. D-07: simple access control confirmed. D-08: Indian digit grouping and text-safe tokens approved; vector logo (F-05) still to be supplied.
+- Frontend runs in Docker (nginx, `restart: always`) on `127.0.0.1:8080`; 3000 and 8000 are used by another project's containers.
+
 ## Open conflicts
 - The earlier FastAPI/React technology baseline was removed by the owner earlier, then reinstated by ADR-10 (06 December 2026). New dependency versions are unverified until Phases 11 and 12 pin them.
 - `material/README.txt` and the removed v1.0 drafts cited `01_Assignment_Brief.pdf`, absent from the repository; not assumed equal to `material/Client Requirements Document.pdf`.

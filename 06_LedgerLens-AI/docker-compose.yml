@@ -1,10 +1,10 @@
 # LedgerLens AI — local infrastructure (PostgreSQL and the demo frontend).
-# Image tag is provisional: pin after the Python 3.12 / checkpointer smoke test (docs/Final_Tech_Stack.md section 8).
+# Image tag pinned to 17.12 (D-02, approved 07 Dec 2026); the smoke test passed on postgres:17.
 # Credentials come from .env (copy .env.example). The password has no default on purpose.
 # Ports: frontend 8080 (3000 and 8000 are used by the cognidesk containers); the FastAPI backend port is undecided (Phase 11, not built yet).
 services:
   postgres:
-    image: postgres:17
+    image: postgres:17.12
     container_name: ledgerlens-postgres
     restart: unless-stopped
     environment:

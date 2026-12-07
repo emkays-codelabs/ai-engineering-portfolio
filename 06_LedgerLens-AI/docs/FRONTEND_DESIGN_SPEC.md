@@ -270,8 +270,8 @@ No framework is chosen. When the owner approves a frontend, record the choice in
 |---|---|
 | F-01 | **Resolved:** ADR-10 schedules the frontend (Phase 12). |
 | F-02 | **Resolved:** API in Phase 11; access control is a recorded reviewer name, no login (ADR-10). |
-| F-03 | Approve the derived text-safe colour tokens in section 3.4, or choose different ones. The brand hex values are unchanged. |
-| F-04 | Digit grouping: Indian (`1,18,000.00`) or international (`118,000.00`). |
+| F-03 | **Resolved (owner, 07 Dec 2026):** approved. Approve the derived text-safe colour tokens in section 3.4, or choose different ones. The brand hex values are unchanged. |
+| F-04 | **Resolved (owner, 07 Dec 2026):** Indian grouping. Digit grouping: Indian (`1,18,000.00`) or international (`118,000.00`). |
 | F-05 | Supply a vector (SVG) logo master, an `.ico` favicon and an icon size set. |
-| F-06 | Confirm self-hosted Inter and JetBrains Mono. |
-| F-07 | Confirm the settings screen stays read-only. |
+| F-06 | **Resolved (owner, 07 Dec 2026):** confirmed. Confirm self-hosted Inter and JetBrains Mono. |
+| F-07 | **Resolved (owner, 07 Dec 2026):** confirmed. Confirm the settings screen stays read-only. |

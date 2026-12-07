@@ -41,13 +41,13 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | ID | Decision | Used by |
 |---|---|---|
 | D-01 | `tests/` and `alembic/` at the repository root. **Resolved** by the owner-supplied structure | P00-01, P01-02 |
-| D-02 | PostgreSQL image tag (`postgres:17` provisional) | P00-08 |
-| D-03 | Calibrate the numeric defaults (`LLD.md` §2) | P02-09 |
-| D-04 | Missing `01_Assignment_Brief.pdf`; equivalence with `Client Requirements Document.pdf` not assumed | P10-06 |
+| D-02 | PostgreSQL image tag. **Resolved 07 Dec 2026**: pinned `postgres:17.12` | P00-08 |
+| D-03 | Numeric defaults (`LLD.md` §2). **Approved 07 Dec 2026**: use the LLD defaults; calibrate in P02-09 | P02-09 |
+| D-04 | Missing `01_Assignment_Brief.pdf`. **Owner approved 07 Dec 2026** proceeding without it; equivalence with `Client Requirements Document.pdf` still not assumed | P10-06 |
 | D-05 | `pyproject.toml` author line. **Resolved**: email removed | P00-14 |
 | D-06 | Commit and push policy. Owner approves each push | P00-13 |
-| D-07 | Access control for the web app: simple recorded reviewer name and `127.0.0.1` binding (recorded in ADR-10). Login and roles are future scope. **Owner to confirm** | P11-07 |
-| D-08 | Digit grouping, Indian or international (`FRONTEND_DESIGN_SPEC` F-04); text-safe colour tokens (F-03); vector logo (F-05) | P12 |
+| D-07 | Access control for the web app: simple recorded reviewer name and `127.0.0.1` binding (recorded in ADR-10). Login and roles are future scope. **Confirmed by owner 07 Dec 2026** | P11-07 |
+| D-08 | **Resolved 07 Dec 2026**: Indian digit grouping (F-04), text-safe tokens approved (F-03). Open: vector logo, `.ico` favicon and icon set (F-05) must be supplied by the owner | P12 |
 
 ## Phase 00 — Project Foundation
 
