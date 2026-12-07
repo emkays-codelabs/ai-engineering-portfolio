@@ -60,12 +60,12 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | P00-05 | Governance: `CLAUDE.md`, `.claude/` rules, agents, skills, settings | Done | Files exist |
 | P00-06 | Frozen design baseline and accepted ADR-01..09 | Done | `docs/` read-only; `adr/` index |
 | P00-07 | `.env.example` and `.gitignore` | Done | Files exist; no secret in source control |
-| P00-08 | Docker Compose PostgreSQL on host port 5433 | Done | Service reached `healthy`; image tag pending D-02 |
+| P00-08 | Docker Compose PostgreSQL on host port 5433 | Done | Service reached `healthy`; image tag pending D-02. Frontend demo container added (nginx, `restart: always`, `127.0.0.1:8080`); ports 3000 and 8000 are held by another project's containers |
 | P00-09 | Test database `ledgerlens_test` and documented backup/restore | Done | `createdb`; `pg_dump -Fc` then `pg_restore` into a new database, exit 0; documented in README §12 |
 | P00-10 | `config.py` with pydantic-settings: environment only, no default password, secret masking | Done | `tests/unit/test_config.py`, 4 passed |
 | P00-11 | Structured logging setup (no secrets, no document bodies) | Done | `backend/app/logging_config.py`; `tests/unit/test_logging_config.py`, 2 passed |
 | P00-12 | pytest, coverage and ruff configuration; `tests/conftest.py` with PostgreSQL fixture | Done | `[tool.ruff]`, `[tool.pytest.ini_options]`, `[tool.coverage.run]` in `pyproject.toml`; `ruff check` and `ruff format --check` clean |
-| P00-13 | First local commit of the working folder | Done | `2b9cdd1` (local, no remote); portfolio `ddd129f` pushed. Phase 00 changes are not yet committed |
+| P00-13 | First local commit of the working folder | Done | local commits `2b9cdd1`, `3fd8487` (no remote); portfolio `9b9e279` pushed (07 Dec 2026) |
 | P00-14 | Author line reviewed in `pyproject.toml` | Done | Email removed, name kept (D-05 resolved). Already pushed once with the email in `ddd129f` |
 
 **Exit check:** `uv sync`; `uv run ledgerlens --help`; `docker compose up -d` reaches `healthy`; `uv run python -m pytest -q` passes T-26; `ruff check` clean. T-26 is task P00-15.
