@@ -20,7 +20,7 @@ A task is `Done` only when its check passed; the **Evidence** column records the
 | 10 | Backend Validation & Demo | 8 | 0 | Not started |
 | 11 | FastAPI & REST API | 8 | 0 | Not started |
 | 12 | Frontend | 9 | 0 | Prototype built (demo data); not closed |
-| 13 | Integration & Testing | 7 | 0 | Not started |
+| 13 | Integration & Testing | 8 | 0 | Not started |
 
 Tests: 27 designed (`docs/LLD.md` §15); T-26 and 6 unit tests executed (12 passed on 06 Dec 2026); the other 26 are not written.
 
@@ -237,4 +237,5 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | P13-04 | Security checklist | Not started | T-36 |
 | P13-05 | `pip-audit` and `npm audit` | Not started | |
 | P13-06 | Docker Compose for API and built frontend; clean-checkout run | Not started | T-37 |
-| P13-07 | Final report; update `MEMORY.md`, README | Not started | |
+| P13-07 | Documentation reconciliation: drift list, owner approval and ADR, as-built update of the frozen docs, re-freeze, portfolio sync | Not started | Final task; see PLAN §16 |
+| P13-08 | Final report; update `MEMORY.md`, README | Not started | |

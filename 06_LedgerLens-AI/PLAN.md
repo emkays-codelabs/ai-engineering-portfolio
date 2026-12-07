@@ -168,9 +168,11 @@ If the owner wants these moved, record it as an ADR first.
 
 **Goal:** prove the whole product.
 
-**Scope:** an end-to-end journey (Playwright: upload the supplied documents, run, wait for review, record a decision, download CSV and PDF) asserting the eight oracle exceptions; the complete test suite; a security checklist (upload abuse, headers, secrets, localhost binding) and dependency audits (`pip-audit`, `npm audit`); Docker Compose for the API and the built frontend; a clean-checkout run of the documented quick start; final report.
+**Scope:** an end-to-end journey (Playwright: upload the supplied documents, run, wait for review, record a decision, download CSV and PDF) asserting the eight oracle exceptions; the complete test suite; a security checklist (upload abuse, headers, secrets, localhost binding) and dependency audits (`pip-audit`, `npm audit`); Docker Compose for the API and the built frontend; a clean-checkout run of the documented quick start; documentation reconciliation (below); final report.
 
-**Acceptance:** T-35 (end-to-end oracle journey passes), T-36 (security checklist and dependency audits recorded, open findings listed), T-37 (clean-checkout run succeeds). All results are recorded as executed.
+**Documentation reconciliation (final task):** (1) compare every frozen doc (BRD, PRD, HLD, LLD, System_Design, Final_Tech_Stack) with the as-built code and app and write a drift list; (2) the owner approves unfreezing and a new ADR records it; (3) update those docs to the as-built state, keeping history in the ADRs and git; (4) re-freeze them read-only and sync the portfolio copy.
+
+**Acceptance:** T-35 (end-to-end oracle journey passes), T-36 (security checklist and dependency audits recorded, open findings listed), T-37 (clean-checkout run succeeds), and a recorded drift list with no unexplained difference between docs and product. All results are recorded as executed.
 
 ## 17. Cross-phase requirements
 
@@ -185,7 +187,9 @@ If the owner wants these moved, record it as an ADR first.
 ## 18. Governance
 
 - `docs/` is frozen. A required change needs owner approval, an ADR in `adr/` and a `MEMORY.md` update.
-- Decisions the owner still owns: the PostgreSQL image tag (`postgres:17` provisional), calibration of numeric defaults, and the missing `01_Assignment_Brief.pdf`.
+- Decisions resolved by the owner on 07 December 2026: PostgreSQL pinned to `postgres:17.12`, LLD numeric defaults used until calibration in Phase 02, proceed without the missing `01_Assignment_Brief.pdf`. Still owner-supplied: the vector logo set (F-05).
 - Parallel work only for independent file scopes. Migrations, `uv.lock`, `MEMORY.md` and `adr/` change in sequence.
 - Commit locally only after review and green tests. Never push without owner instruction.
+- **Phase-end docs sync:** at the end of every phase, check whether any document needs updating (README, `docs/README.md`, `FRONTEND_DESIGN_SPEC`, ADRs, PLAN, TASK_TRACKER, MEMORY, Project_Tree, portfolio copy). Drift against a frozen doc is listed in the phase report, not edited, until the final reconciliation in Phase 13.
+- Every phase report ends with a table of items not closed (item, description).
 - A phase is closed when its acceptance criteria pass and `TASK_TRACKER.md`, `MEMORY.md` and the affected documents record the actual result.
