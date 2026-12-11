@@ -52,6 +52,9 @@ src = ["backend", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]  # long SQL strings in tests
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["backend", "tests/integration"]

@@ -1,14 +1,14 @@
 # TASK_TRACKER.md — LedgerLens AI
 
 Tracks the tasks of [`PLAN.md`](PLAN.md). Status values: `Done`, `In progress`, `Not started`, `Blocked`.
-A task is `Done` only when its check passed; the **Evidence** column records the command and result. Updated 06 December 2026.
+A task is `Done` only when its check passed; the **Evidence** column records the command and result. Updated 12 December 2026.
 
 ## Summary
 
 | Phase | Name | Tasks | Done | Status |
 |---|---|---|---|---|
 | 00 | Project Foundation | 15 | 15 | **Complete** (06 Dec 2026) |
-| 01 | Database & Persistence | 9 | 0 | Not started |
+| 01 | Database & Persistence | 9 | 9 | **Complete** (12 Dec 2026) |
 | 02 | Data Schemas & Financial Domain | 10 | 0 | Not started |
 | 03 | DOCUVISION | 8 | 0 | Not started |
 | 04 | RECONEX | 7 | 0 | Not started |
@@ -22,7 +22,7 @@ A task is `Done` only when its check passed; the **Evidence** column records the
 | 12 | Frontend | 9 | 0 | Prototype built (demo data); not closed |
 | 13 | Integration & Testing | 8 | 0 | Not started |
 
-Tests: 27 designed (`docs/LLD.md` §15); T-26 and 6 unit tests executed (12 passed on 06 Dec 2026); the other 26 are not written.
+Tests: 27 designed (`docs/LLD.md` §15); 45 repository tests executed and passing on 12 Dec 2026 (12 from Phase 00, 33 for Phase 01: 6 idempotency unit tests, 27 persistence tests incl. the T-19 persistence part); T-01 to T-25 and T-27 are not yet written.
 
 ## Other work
 
@@ -30,11 +30,21 @@ Tests: 27 designed (`docs/LLD.md` §15); T-26 and 6 unit tests executed (12 pass
 |---|---|---|
 | Brand assets in `assets/branding/` | Done (uncommitted) | 5 PNGs from the supplied banner; source of truth; see `assets/branding/README.md` |
 | Frontend prototype `frontend/` (demo data; premium landing page, demo sign-in with prefilled credentials, light restyle) | Built, 06 Dec 2026; uncommitted | `npm run build` succeeded; dev server started and all modules served (HTTP 200). Not yet verified in a browser by me: console errors, responsive layouts, interactions. No tests. Counts toward Phase 12 only partly: no API, no tests, no a11y audit |
+| Docs sync (ADR-11), 12 Dec 2026 | Done (uncommitted) | Living docs (HLD, LLD, System_Design, Final_Tech_Stack), `docs/README.md`, `FRONTEND_DESIGN_SPEC.md` §0 and `MEMORY.md` aligned with ADR-09/10/11, T-26 passed and `postgres:17.12`. BRD and PRD untouched. Checked by grep and `git diff --stat`; no tests affected |
 | `docs/FRONTEND_DESIGN_SPEC.md` | Done (draft, uncommitted) | Future scope; no phase builds a frontend; owner decisions F-01..F-07 inside |
 
 ## Scope change (ADR-10, 06 December 2026)
 
 Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Nothing in Phases 11–13 has started.
+
+## Items not closed (carried forward)
+
+| Item | Description |
+|---|---|
+| Provenance column defaults | `docs/LLD.md` Appendix A gives `invoices.source_file` and `bank_transactions.source_file` a default naming the seed PDFs. The repositories now reject rows without provenance, but the DDL default remains. Removing it is a schema change: **owner decision needed** (D-09) |
+| Alembic offline mode | `alembic upgrade --sql` is not supported; `env.py` has no autogenerate metadata (the baseline is verbatim DDL). Acceptable for now |
+| Compose database URL | The backend service puts the password in the URL as-is; it must be URL-safe |
+| Exception status changes | No repository changes an exception's status yet; that is Phase 07 (human decision) |
 
 ## Owner decisions pending
 
@@ -48,6 +58,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | D-06 | Commit and push policy. Owner approves each push | P00-13 |
 | D-07 | Access control for the web app: simple recorded reviewer name and `127.0.0.1` binding (recorded in ADR-10). Login and roles are future scope. **Confirmed by owner 07 Dec 2026** | P11-07 |
 | D-08 | **Resolved 07 Dec 2026**: Indian digit grouping (F-04), text-safe tokens approved (F-03). Open: vector logo, `.ico` favicon and icon set (F-05) must be supplied by the owner | P12 |
+| D-09 | Remove the seed-PDF defaults of `source_file` in `invoices` and `bank_transactions` (LLD Appendix A) so provenance can never be inherited silently. **Open** | P01 follow-up |
 
 ## Phase 00 — Project Foundation
 
@@ -76,17 +87,21 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 ## Phase 01 — Database & Persistence
 
-| ID | Task | Status | Notes |
+| ID | Task | Status | Evidence / notes |
 |---|---|---|---|
-| P01-01 | SQLAlchemy 2 base, engine, session and transaction helpers | Not started | psycopg 3, `127.0.0.1` |
-| P01-02 | ORM models for the 17 tables with `NUMERIC(18,2)` | Not started | `LLD.md` §10, Appendix A; D-01 |
-| P01-03 | Alembic baseline migration equal to Appendix A | Not started | |
-| P01-04 | Seed loader preserving the supplied values | Not started | Appendix B |
-| P01-05 | Repositories: documents, transactions, invoices, matches, exceptions, runs, reviews, events | Not started | |
-| P01-06 | Idempotency keys and exception fingerprints | Not started | `LLD.md` §10.2 |
-| P01-07 | Checkpoint schema `langgraph`: setup command and lifecycle | Not started | Separate from business tables |
-| P01-08 | `ledgerlens db upgrade` | Not started | |
-| P01-09 | Persistence tests (PostgreSQL): migrate from empty, seed queries match, rerun idempotent, constraints | Not started | T-19 persistence part |
+| P01-01 | SQLAlchemy 2 base, engine, session and transaction helpers | Done | `backend/app/database.py` (`create_db_engine`, `session_scope` commit/rollback, Alembic helpers); psycopg 3 on `127.0.0.1` |
+| P01-02 | ORM models for the 17 tables with `NUMERIC(18,2)` | Done | `backend/app/models.py`; `test_models_match_the_migrated_schema` and `test_every_money_column_is_numeric_18_2` pass |
+| P01-03 | Alembic baseline migration equal to Appendix A | Done | `alembic/sql/0001_baseline.sql` is extracted verbatim from `docs/LLD.md` Appendix A; `alembic/env.py`, `alembic/versions/baseline_migration.py`; upgrade from empty, downgrade and re-upgrade tested |
+| P01-04 | Seed loader preserving the supplied values | Done | `repositories/seed.py` + `seed_data/seed.sql` (Appendix B, unmodified values); Q1, Q2, Q3 match; rerun leaves counts unchanged; `ledgerlens db seed` run twice on the dev database |
+| P01-05 | Repositories: documents, transactions, invoices, matches, exceptions, runs, reviews, events | Done | `backend/app/repositories/` (8 modules + `_common.py`); reviews are append-only and need a reviewer name |
+| P01-06 | Idempotency keys and exception fingerprints | Done | `domain/idempotency.py` (fingerprint, input fingerprint, record hash; float rejected); exception upsert never reopens a resolved finding; conflicting content is reported, not overwritten |
+| P01-07 | Checkpoint schema `langgraph`: setup command and lifecycle | Done | `graph/checkpointing.py` (setup, list, drop); tables are disjoint from business tables |
+| P01-08 | `ledgerlens db upgrade` | Done | `ledgerlens db upgrade` and `db seed` run against the dev database: 17 business tables, 4 checkpoint tables |
+| P01-09 | Persistence tests (PostgreSQL): migrate from empty, seed queries match, rerun idempotent, constraints | Done | `tests/integration/test_persistence.py` (27 tests). Mutation check: reversing the latest-attempt ordering turned `test_match_replay_does_not_duplicate_and_latest_attempt_wins` red; original restored |
+
+**Phase 01 review (12 Dec 2026, `code-reviewer` agent, read-only):** 16 findings. Fixed: a replay no longer resets a reviewer's ACCEPTED/REJECTED match status; evidence of RESOLVED/DISMISSED exceptions is frozen and a same-run replay adds no history row; source-conflict detection compares content (not only a stored hash) and also checks the primary key and other unique columns; provenance (`source_file`, `source_page`, `source_record_key`) is required; the seed refuses a database whose ids do not line up; append-only is enforced by triggers (migration `0002`); `DECISION_RECORDED` history and an existing-exception check on review decisions; an attempt replay with a different result is rejected; a statement with different balances is a conflict; finished runs cannot change status; repositories added for validation issues and report artifacts; checkpoint SQL moved to `repositories/checkpoint_admin.py` and the drop needs `confirm=True`; `conftest` guard parses the database name. Mutation checks: reversing the latest-attempt order, disabling the reviewed-match guard and disabling the closed-evidence freeze each turned a test red; originals restored.
+
+**Phase 01 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 45 passed (12 Phase 00 + 33 new); `ruff check .` and `ruff format --check .` clean; coverage of `backend/app` 90 %. Docker: `docker compose --profile backend run --rm backend --help` ran the backend image; the frontend image built and served HTTP 200.
 
 ## Phase 02 — Data Schemas & Financial Domain
 

@@ -5,10 +5,10 @@
 
 ## 0. Scope and boundary
 
-The approved MVP is CLI-first (ADR-08; `CLAUDE.md` §2 and §11). `CLAUDE.md` forbids a frontend or public API unless the approved plan schedules it formally. This document is a **design specification only**: it initialises no framework, installs no dependency and changes no backend architecture.
+ADR-10 (06 December 2026) supersedes the CLI-first scope of ADR-08: the API is scheduled in Phase 11 and the frontend in Phase 12 of `PLAN.md`. This document is a **design specification**: it initialises no framework, installs no dependency and changes no backend architecture.
 
 Before any screen can be built, the owner must decide (see section 14):
-1. To schedule a frontend, with an ADR that supersedes or amends ADR-08.
+1. To schedule a frontend, with an ADR that supersedes or amends ADR-08 (**done**: ADR-10).
 2. To add an application API, which the MVP does not have. The screens below cannot work without one. They must not read PostgreSQL directly.
 
 Every screen shows data the system has computed. A screen never calculates a financial value, confirms a match, resolves an exception or approves a ledger change. Those remain deterministic code, PostgreSQL and recorded human decisions (ADR-01).

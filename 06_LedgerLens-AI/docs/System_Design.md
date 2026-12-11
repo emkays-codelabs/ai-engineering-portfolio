@@ -2,7 +2,7 @@
 
 **Product:** Autonomous Financial Intelligence & Audit Platform
 **By:** Saffronyx.in — *Designing Intelligent Systems That Last.*
-**Version:** 1.1 | **Status:** Frozen baseline (owner instruction, 06 December 2026; change only with owner approval and an ADR) | **Date:** 06 December 2026
+**Version:** 1.1 | **Status:** Living document (ADR-11, 07 December 2026; updated in the same change as the code) | **Date:** 06 December 2026
 **Supersedes:** the v1.0 draft (removed from the repository; this is the only maintained copy). `LLD.md` is canonical for the graph, database, matching rules and expected findings.
 
 ---
@@ -685,7 +685,7 @@ Categories: `FILE_INVALID`, `PDF_PARSE_FAILED`, `EXTRACTION_INCOMPLETE`, `VALIDA
 
 ## 16. Testing strategy
 
-Twenty-seven tests are designed (`LLD.md` §15): extraction, malformed input, validation, balance, each matching and exception case, direction and vendor guards, normalization, retry bounds and no-progress, restart-safe interrupt/resume, idempotent reruns, fake-LLM and invalid-LLM-response behaviour, the full-run oracle, report artifacts and the Python 3.12.x smoke test. PostgreSQL tests use a real PostgreSQL test database. **No test has been executed yet.**
+Twenty-seven tests are designed (`LLD.md` §15): extraction, malformed input, validation, balance, each matching and exception case, direction and vendor guards, normalization, retry bounds and no-progress, restart-safe interrupt/resume, idempotent reruns, fake-LLM and invalid-LLM-response behaviour, the full-run oracle, report artifacts and the Python 3.12.x smoke test. PostgreSQL tests use a real PostgreSQL test database. Executed so far: T-26 and 6 unit tests (12 passed, 06 Dec 2026); the other 26 are not yet written.
 
 ## 17. Acceptance criteria
 
@@ -703,9 +703,9 @@ As `BRD.md` §9. The design is implemented when all nine criteria hold and the o
 ## 19. Open decisions and verification items
 
 1. EURI: chat endpoint and payload, auth, model ids, vision input, PDF input, JSON mode — UNVERIFIED.
-2. Python 3.12.x with LangGraph PostgreSQL checkpointer, SQLAlchemy and psycopg — ad hoc smoke test passed on 06 Dec 2026; the T-26 repository test is not written.
+2. Python 3.12.x with LangGraph PostgreSQL checkpointer, SQLAlchemy and psycopg — ad hoc smoke test passed on 06 Dec 2026; the T-26 repository test is written and passed (12 repository tests passed on 06 Dec 2026).
 3. Checkpointer in the `langgraph` schema — works through the connection `search_path` option (smoke test); not yet shown with the 14-node graph.
-4. PostgreSQL image tag and major version — to pin.
+4. PostgreSQL image tag — pinned to `postgres:17.12` (owner decision D-02, 07 Dec 2026).
 5. Numeric defaults (tolerances, windows, thresholds, severities) — uncalibrated.
 6. Which model, if any, is enabled for narratives in the demo.
 

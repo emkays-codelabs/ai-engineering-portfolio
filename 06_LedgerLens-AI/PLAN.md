@@ -72,6 +72,8 @@ If the owner wants these moved, record it as an ADR first.
 
 **Goal:** the PostgreSQL schema from `LLD.md` Appendix A, owned by Alembic, with repositories.
 
+**Status: complete on 12 December 2026** (see `TASK_TRACKER.md`).
+
 **Scope:** SQLAlchemy 2 models for the 17 tables; Alembic baseline migration; seed loader that preserves the supplied values; repositories (documents, transactions, invoices, matches, exceptions, runs, review decisions, workflow events); idempotency keys and exception fingerprints; checkpoint tables in the `langgraph` schema with an explicit setup and lifecycle command; `ledgerlens db upgrade`.
 
 **Acceptance:** `alembic upgrade head` on an empty database creates every object; the seed and the verification queries of `LLD.md` Appendix B match; a rerun of the loader leaves row counts unchanged; monetary columns are `NUMERIC(18,2)`; constraints reject a negative amount and an invalid direction. Tests use PostgreSQL only.

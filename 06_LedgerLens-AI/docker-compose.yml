@@ -23,12 +23,35 @@ services:
 
   frontend:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
     container_name: ledgerlens-frontend
     restart: always
     ports:
       - "127.0.0.1:${LEDGERLENS_WEB_PORT:-8080}:80"
+
+  # Backend image (Python 3.12, uv). Opt-in: `docker compose --profile backend run --rm backend db upgrade`.
+  # It runs the Typer CLI until Phase 11 adds the FastAPI app; then change `command`/ports (bind 127.0.0.1).
+  backend:
+    profiles: ["backend"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: ledgerlens-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Inside the compose network Postgres is `postgres:5432`, not 127.0.0.1:5433.
+      # The password is placed in the URL as-is: keep it URL-safe (no @ / : ? #).
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ledgerlens}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ledgerlens}
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+      EURI_VISION_ENABLED: ${EURI_VISION_ENABLED:-false}
+      EURI_API_KEY: ${EURI_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
 
 volumes:
   ledgerlens_pgdata:

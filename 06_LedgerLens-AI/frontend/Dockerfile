@@ -1,9 +1,10 @@
 # LedgerLens AI frontend: build with Node, serve static files with nginx (SPA fallback).
+# Build context is ./frontend (see docker-compose.yml).
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY frontend/package.json frontend/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
-COPY frontend/ ./
+COPY . ./
 RUN npm run build
 
 FROM nginx:1.27-alpine

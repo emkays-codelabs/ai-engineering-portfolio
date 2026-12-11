@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy.engine import make_url
 
 from app.config import get_settings
 
@@ -23,7 +24,8 @@ def test_dsn() -> str:
     if settings.test_database_url is None:
         pytest.skip("TEST_DATABASE_URL is not set")
     url = settings.test_database_url.get_secret_value()
-    if "_test" not in url.rsplit("/", 1)[-1]:
+    database_name = make_url(url).database or ""
+    if not database_name.endswith("_test"):
         pytest.fail("TEST_DATABASE_URL must point at a database whose name ends in _test")
     return psycopg_dsn(url)
 

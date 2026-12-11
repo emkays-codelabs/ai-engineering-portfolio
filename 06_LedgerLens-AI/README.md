@@ -14,7 +14,7 @@ Brand assets and usage rules: [`assets/branding/README.md`](assets/branding/READ
 
 LedgerLens AI ingests a bank statement and vendor invoices, validates the extracted records, stores them in PostgreSQL, reconciles payments against invoices, detects exceptions and produces an evidence-backed audit report. Calculations are deterministic code and SQL; AI only interprets and explains; a human approves every material outcome.
 
-> **Status: Phase 00 (project foundation) complete; no application logic yet. Roadmap: Phases 00–10 core system, 11 FastAPI API, 12 React frontend, 13 integration and testing (`PLAN.md`).** There is configuration, logging and 12 passing foundation tests, but no migration, agent or workflow. Nothing below claims that code runs unless it says so. All data is synthetic (fictional company *Northwind Learning Labs Pvt. Ltd.*) and for education only. It is not a production financial or tax system.
+> **Status: Phases 00 and 01 complete; no agent or workflow logic yet. Roadmap: Phases 00–10 core system, 11 FastAPI API, 12 React frontend, 13 integration and testing (`PLAN.md`).** There is configuration, logging, the PostgreSQL schema (Alembic baseline, 17 tables), repositories, the seed loader and 45 passing tests, but no extraction, matching, agent or workflow. Nothing below claims that code runs unless it says so. All data is synthetic (fictional company *Northwind Learning Labs Pvt. Ltd.*) and for education only. It is not a production financial or tax system.
 
 ## Table of contents
 
@@ -320,7 +320,7 @@ Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment exec
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, settings and logging, the placeholder `uv run ledgerlens --help` and the foundation tests. **Planned (not implemented):** every real `ledgerlens` command and Alembic.
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 02 on.
 
 Windows PowerShell, from the repository root:
 
@@ -332,7 +332,7 @@ docker compose ps                       # wait for STATUS "healthy"
 docker compose exec postgres createdb -U ledgerlens ledgerlens_test    # once
 uv python install 3.12                  # only if Python 3.12 is missing
 uv sync
-uv run ledgerlens --help                # placeholder CLI: no commands yet
+uv run ledgerlens --help                # commands: db upgrade, db seed (the rest arrive in later phases)
 uv run python -m pytest -q              # 12 foundation tests (needs the container running)
 ```
 
@@ -415,13 +415,13 @@ Categories, not exceptions: TXN-004 customer receipt, TXN-006 GST payment, TXN-0
 
 27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **Only T-26 and the foundation tests have run (Phase 00).** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed on Python 3.12.
 
-Command: `uv run python -m pytest -q`. Result on 06 December 2026: **12 passed** (6 unit tests for settings and logging, 6 integration tests for T-26 on the PostgreSQL test database). Coverage of `backend/app` is 90 % over the few lines that exist. T-01 to T-25 and T-27 are not written yet.
+Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **45 passed** (12 from Phase 00; 6 idempotency unit tests; 27 persistence integration tests on the PostgreSQL test database). Coverage of `backend/app` is 90 %. T-01 to T-25 and T-27 are not written yet; T-19 is covered for persistence only.
 
 [Back to top](#ledgerlens-ai)
 
 ## 16. Status and roadmap
 
-Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, initialised `uv` project (`pyproject.toml`, `uv.lock`, `backend/app/` with a placeholder CLI), and an ad hoc dependency smoke test.
+Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), Phase 01 (Alembic baseline, models, repositories, idempotency keys, seed loader, checkpoint lifecycle, `db upgrade` and `db seed`), Dockerfiles for the frontend and the backend, documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, and an initialised `uv` project.
 
 Not done: all application logic, migrations, the other 26 tests, EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
@@ -454,15 +454,16 @@ LedgerLens AI/
 ├── .python-version      3.12
 ├── pyproject.toml       project `ledgerlens`, Python >=3.12,<3.13, uv_build
 ├── uv.lock
-├── docker-compose.yml   PostgreSQL 17 (host port 5433)
-├── backend/app/         Python package (config, logging, placeholder CLI; other packages are empty skeletons)
-├── frontend/            React prototype with demo data (`npm run dev`)
+├── docker-compose.yml   PostgreSQL 17.12 (host port 5433), frontend, and a `backend` profile
+├── backend/app/         Python package (config, logging, database, models, repositories, CLI `db` commands; other packages are skeletons)
+├── backend/Dockerfile   backend image (Python 3.12, uv)
+├── frontend/            React prototype with demo data (`npm run dev`) and its Dockerfile
 ├── assets/branding/     brand assets, source of truth (logo variants)
-├── alembic.ini, alembic/  migration skeleton (not configured)
-├── tests/               test directory skeleton (no tests yet)
+├── alembic.ini, alembic/  migrations: `env.py`, baseline `0001`, verbatim DDL in `alembic/sql/`
+├── tests/               unit and integration tests (45 passing)
 ├── data/, reports/      git-ignored local inputs and generated output
 ├── .claude/             agents, rules, skills and a pre-commit hook
-├── adr/                 architecture decision records ADR-01 to ADR-09
+├── adr/                 architecture decision records ADR-01 to ADR-11
 ├── docs/                BRD, PRD (frozen), HLD, LLD, System_Design, Final_Tech_Stack (living) + README (Markdown only)
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```

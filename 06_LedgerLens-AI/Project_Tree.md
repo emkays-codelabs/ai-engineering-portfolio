@@ -28,9 +28,9 @@ LedgerLens AI/
 ├── .python-version                  # exists: 3.12
 ├── .venv/                           # local environment, git-ignored
 ├── docker-compose.yml               # exists: PostgreSQL 17 service (host port 5433), healthcheck, named volume
-├── alembic.ini                      # skeleton (repository root; not configured)
-├── alembic/                         # skeleton (repository root)
-│   └── versions/                    # baseline_migration.py skeleton; mirrors docs/LLD.md Appendix A in Phase 01
+├── alembic.ini                      # exists: Alembic config (URL and script location supplied by `app.database`)
+├── alembic/                         # exists: `env.py`, `sql/0001_baseline.sql` (LLD Appendix A, verbatim)
+│   └── versions/                    # exists: `baseline_migration.py` (revision 0001)
 ├── material/                        # exists, read-only source pack
 │   ├── Client Requirements Document.pdf
 │   ├── 02_Synthetic_Bank_Statement.pdf
@@ -44,7 +44,10 @@ LedgerLens AI/
 ├── backend/                         # exists: Python code (`module-root` in pyproject.toml)
 │   └── app/
 │       ├── __init__.py                  # exists
-│       ├── cli.py                       # exists: placeholder Typer app (`--help` only); commands in docs/LLD.md section 13 are planned
+│       ├── cli.py                       # exists: Typer app with `db upgrade` and `db seed`; the other commands of docs/LLD.md section 13 are planned
+│       ├── database.py                  # exists (Phase 01): engine, session_scope, Alembic helpers
+│       ├── models.py                    # exists (Phase 01): 17 SQLAlchemy models
+│       ├── seed_data/seed.sql           # exists (Phase 01): LLD Appendix B
 │       ├── config.py                    # exists: pydantic-settings; the only place that reads the environment
 │       ├── logging_config.py            # exists: structured JSON logging
 │       ├── agents/                      # nexus, docuvision, reconex, sentrix, taxora, auditra
@@ -59,7 +62,7 @@ LedgerLens AI/
 │       └── reporting/                   # CSV and PDF
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep
-└── tests/                           # conftest.py; 12 tests (Phase 00)
+└── tests/                           # conftest.py; 45 tests (Phase 00 and Phase 01)
     ├── unit/                        # test_config.py, test_logging_config.py
     ├── integration/                 # test_dependency_smoke.py (T-26), smoke_graph.py
     ├── graph/   oracle/             # empty
@@ -101,7 +104,8 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `.git/` | exists, no commits yet |
 | `.venv/` | local, git-ignored |
 | `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` is a placeholder) |
-| `alembic.ini`, `alembic/`, `tests/`, `data/`, `reports/`, `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`) except `config.py`, `logging_config.py` and `tests/` (Phase 00); no domain logic yet |
+| `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
+| `data/`, `reports/`, other `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`); no matching, extraction or agent logic yet |
 
 ---
 

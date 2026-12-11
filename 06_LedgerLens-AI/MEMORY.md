@@ -4,7 +4,7 @@ Concise project memory. Detail lives in `docs/`; `CLAUDE.md` wins on conflict.
 
 ## Locked decisions (06 December 2026)
 - PostgreSQL is the only application database; money is `NUMERIC(18,2)` and `Decimal`.
-- uv for packages (`.venv`); Python 3.12.x, `requires-python >=3.12,<3.13` (owner decision, 06 December 2026, replacing 3.14.4); the ad hoc dependency smoke test passed on 3.12.12 (`docs/Final_Tech_Stack.md` section 8); T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed. `docs/LLD.md` §17 still says it is unwritten (frozen; this memory is the current record).
+- uv for packages (`.venv`); Python 3.12.x, `requires-python >=3.12,<3.13` (owner decision, 06 December 2026, replacing 3.14.4); the ad hoc dependency smoke test passed on 3.12.12 (`docs/Final_Tech_Stack.md` section 8); T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed. `docs/LLD.md` §17 and `docs/Final_Tech_Stack.md` now record it as passed (docs sync, 12 December 2026).
 - Full-stack product (ADR-10 supersedes ADR-08, 06 December 2026): FastAPI API (Phase 11) and React + Vite + TypeScript frontend (Phase 12) on the light-theme `docs/FRONTEND_DESIGN_SPEC.md`; Phase 13 integration and testing. CLI stays as an optional utility. Access control is simple: recorded reviewer name, API on `127.0.0.1`, no login or roles (future scope). Workflow runs as a background task in the API process; no worker, queue, Celery or Redis. RAG, vector search, embeddings stay out of scope. Frozen docs still say CLI-first; ADR-10 is the authority where they differ.
 - Exactly six agents (NEXUS, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA); 14 canonical nodes (`docs/LLD.md` §4).
 - The matching cascade (one pass) and the bounded retry (changed parameters) are separate; human review is a routing outcome.
@@ -22,14 +22,16 @@ Concise project memory. Detail lives in `docs/`; `CLAUDE.md` wins on conflict.
 
 ## Honest status
 - Frontend prototype exists in `frontend/` (React, Vite, TypeScript, Tailwind, Recharts, Lucide; demo data, no backend). Build passes; browser behaviour not yet verified by Claude; no frontend tests.
-- Phase 00 complete (06 December 2026): `config.py`, `logging_config.py`, pytest/ruff/coverage setup, test database, backup/restore verified. `uv run python -m pytest -q` -> 12 passed (6 unit, 6 integration = T-26). No application logic yet. Phase 01 not started (owner: stop after Phase 00).
+- Phase 00 complete (06 December 2026): `config.py`, `logging_config.py`, pytest/ruff/coverage setup, test database, backup/restore verified.
+- Phase 01 complete (12 December 2026): Alembic baseline equal to LLD Appendix A (`alembic/sql/0001_baseline.sql`), 17 SQLAlchemy models, 8 repositories, idempotency helpers, seed loader, `langgraph` checkpoint lifecycle, `ledgerlens db upgrade|seed`. `uv run python -m pytest tests -q` -> 45 passed; a read-only agent review found 16 issues, all fixed except D-09 (the seed-PDF defaults of `source_file` in the LLD DDL, an owner decision). Phase 02 not started. Owner instruction (12 December 2026): run all phases without approval stops, and update the docs and root files after each phase; never push.
 - Run once: the PostgreSQL schema (17 tables) and seed on `postgres:17`; verification queries matched. Compose service reached `healthy` again on 06 Dec 2026; `createdb` and `psql` through `docker compose exec` worked.
 - Ad hoc smoke test on Python 3.12.12 passed (imports, `Decimal` round-trip, Alembic Operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, PDF extraction).
-- Not verified: EURI chat/vision/PDF/JSON-mode and `https://euron.one/euri` (returned only a title); Mermaid rendering; the full Alembic baseline; the 14-node graph on the checkpointer. Backup/restore (`pg_dump -Fc` / `pg_restore`) verified on the test database.
+- Not verified: EURI chat/vision/PDF/JSON-mode and `https://euron.one/euri` (returned only a title); Mermaid rendering; the 14-node graph on the checkpointer. Backup/restore (`pg_dump -Fc` / `pg_restore`) verified on the test database.
 - `assets/branding/` is the source of truth for brand assets (owner decision, 06 December 2026; `public/` was removed). Palette: Navy #0B1F3A, Deep Blue #123B63, Teal #00A88F, White. No SVG master exists.
 
 ## Owner decisions (07 December 2026)
 - D-02: Postgres pinned to `postgres:17.12`. D-03: use LLD numeric defaults, calibrate in Phase 02. D-04: proceed without `01_Assignment_Brief.pdf`; not assumed equal to the Client Requirements Document. D-07: simple access control confirmed. D-08: Indian digit grouping and text-safe tokens approved; vector logo (F-05) still to be supplied.
+- Docker files (12 December 2026): `frontend/Dockerfile` (context `./frontend`), `backend/Dockerfile` (context root, `uv sync --frozen`, non-root, runs the CLI until Phase 11), per-image ignore files; compose service `backend` is behind the `backend` profile.
 - Frontend runs in Docker (nginx, `restart: always`) on `127.0.0.1:8080`; 3000 and 8000 are used by another project's containers.
 
 ## Open conflicts

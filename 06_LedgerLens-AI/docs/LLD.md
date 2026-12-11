@@ -4,7 +4,7 @@
 
 **Project:** LedgerLens AI — Autonomous Financial Intelligence & Audit Platform
 **By:** Saffronyx.in — *Designing Intelligent Systems That Last.*
-**Version:** 1.1 | **Status:** Frozen baseline (owner instruction, 06 December 2026; change only with owner approval and an ADR) | **Date:** 06 December 2026
+**Version:** 1.1 | **Status:** Living document (ADR-11, 07 December 2026; updated in the same change as the code) | **Date:** 06 December 2026
 **Supersedes:** the v1.0 draft (removed from the repository; this is the only maintained copy). Technology decisions: `Final_Tech_Stack.md`.
 
 This is the **canonical** definition of the workflow graph, the database, the matching rules and the expected findings. HLD, System Design, PRD and BRD must agree with this document; where they differ, this document wins and the other is a defect.
@@ -845,7 +845,7 @@ Money columns are `NUMERIC(18,2)`; dates are `DATE`; ids are identity columns, `
 | Repeated audit run, same inputs | `audit_runs.input_fingerprint`; the CLI returns the existing completed run unless `--force-new` |
 | Repeated audit run with `--force-new` | New run and attempt rows (history), but **findings are keyed by `fingerprint`**: the existing exception row is updated (`last_seen_run_id`, `evidence`) and no duplicate is created |
 | A previously resolved finding recurs | Status is **not** reopened automatically; `RECURRENCE_FLAGGED` is appended to `exception_history` |
-| Decisions | `exception_history` and `review_decisions` are append-only |
+| Decisions | `exception_history` and `review_decisions` are append-only; Alembic revision `0002` adds triggers that refuse UPDATE and DELETE on both tables |
 
 ## 11. LLM integration contracts
 
@@ -945,7 +945,7 @@ Totals: 5 × `EXACT_REF_AMOUNT`, 1 × `PARTIAL_REF`, 2 × `REF_SURPLUS`, 3 × `N
 
 ## 15. Test design
 
-Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Statuses are all **not yet run**.
+Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; the rest are **not yet run**.
 
 | ID | Test | Traces to |
 |---|---|---|
@@ -989,7 +989,7 @@ Validate extension, MIME type and size; controlled upload storage. Treat extract
 |---|---|
 | EURI chat/vision/model/JSON-mode/PDF details | UNVERIFIED (`Final_Tech_Stack.md` §5) |
 | Dependency compatibility on Python 3.12.x; checkpointer in the `langgraph` schema | Ad hoc smoke test passed on 06 Dec 2026 (`Final_Tech_Stack.md` section 8); the T-26 repository test is not written |
-| PostgreSQL image tag and major version | Decision pending (`postgres:17` ran the SQL check and the smoke test) |
+| PostgreSQL image tag and major version | Resolved: pinned to `postgres:17.12` (owner decision D-02, 07 December 2026) |
 | Numeric defaults in section 2 | Uncalibrated |
 | Assignment source file | `material/Client Requirements Document.pdf` is the confirmed file. `README.txt` and the earlier v1.0 drafts (since removed) cited `01_Assignment_Brief.pdf`, which is not in the repository; equivalence is **not assumed** |
 

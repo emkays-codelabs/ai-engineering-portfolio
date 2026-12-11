@@ -4,7 +4,7 @@
 
 **Project:** LedgerLens AI — Autonomous Financial Intelligence & Audit Platform
 **By:** Saffronyx.in — *Designing Intelligent Systems That Last.*
-**Version:** 1.1 | **Status:** Frozen baseline (owner instruction, 06 December 2026; change only with owner approval and an ADR) | **Date:** 06 December 2026
+**Version:** 1.1 | **Status:** Living document (ADR-11, 07 December 2026; updated in the same change as the code) | **Date:** 06 December 2026
 **Supersedes:** the v1.0 draft (removed from the repository; this is the only maintained copy). Canonical details: `LLD.md`. Technology: `Final_Tech_Stack.md`.
 
 ---
@@ -286,11 +286,14 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-05 | The matching cascade and the bounded retry are separate mechanisms |
 | ADR-06 | Non-invoice bank items are categories, not exceptions |
 | ADR-07 | The EURI provider sits behind `LLMClient`; unverified capabilities are not integrated |
-| ADR-08 | CLI-first MVP; FastAPI and any dashboard are deferred |
+| ADR-08 | CLI-first MVP; FastAPI and any dashboard are deferred (**superseded by ADR-10**) |
+| ADR-09 | Python 3.12.x with uv and a `.venv` |
+| ADR-10 | Full-stack product: FastAPI API (Phase 11) and React frontend (Phase 12); CLI stays an optional utility |
+| ADR-11 | BRD and PRD frozen; HLD, LLD, System Design and Final Tech Stack are living documents |
 
 ## 11. Open items
 
-EURI API verification; the T-26 smoke test as a repository test; PostgreSQL image tag; calibration of numeric defaults. Tracked in `Final_Tech_Stack.md` §5.5 and §8 and `LLD.md` §17.
+EURI API verification; calibration of numeric defaults. (T-26 is now a repository test and passed; the image tag is pinned to `postgres:17.12`.) Tracked in `Final_Tech_Stack.md` §5.5 and §8 and `LLD.md` §17.
 
 ---
 

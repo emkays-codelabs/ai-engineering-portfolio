@@ -4,7 +4,7 @@
 
 **Project:** LedgerLens AI — Autonomous Financial Intelligence & Audit Platform
 **By:** Saffronyx.in — *Designing Intelligent Systems That Last.*
-**Version:** 1.1 | **Status:** Frozen baseline (owner instruction, 06 December 2026; change only with owner approval and an ADR) | **Date:** 06 December 2026
+**Version:** 1.1 | **Status:** Living document (ADR-11, 07 December 2026; updated in the same change as the code) | **Date:** 06 December 2026
 **Supersedes:** the technology sections of the v1.0 documents (removed from the repository). An earlier technology baseline (FastAPI, React, Python 3.11+) was also removed on the owner's instruction; this document follows `CLAUDE.md`.
 
 ---
@@ -13,7 +13,7 @@
 
 | Area | Decision | Status |
 |---|---|---|
-| Language / runtime | Python 3.12.x, constraint `>=3.12,<3.13` | Decided (owner); dependency compatibility confirmed only by the smoke test (section 8), not yet run |
+| Language / runtime | Python 3.12.x, constraint `>=3.12,<3.13` | Decided (owner); dependency compatibility confirmed by the smoke test (section 8); the repository test T-26 passed on 06 December 2026 |
 | Package and environment manager | **uv** (`pyproject.toml` + committed `uv.lock`; environment `.venv`) | Decided |
 | Orchestration | LangGraph 1.x | Decided |
 | Agent framework integration | LangChain 1.x (tool wrappers, message types) | Decided |
@@ -71,7 +71,7 @@ Resolved by `uv sync` on 06 December 2026 on Python 3.12.12 (these are the versi
 | pdfplumber | 0.11.11 | Typer | 0.29.3 |
 | openai | 3.65.0 | python-dotenv | 1.2.4 |
 
-uv 0.13.12 and Docker 29.7.2 are installed on the development machine. PostgreSQL is not installed locally; it runs in a container. The PostgreSQL major version and image tag remain a decision (`postgres:17` ran the schema and the smoke test).
+uv 0.13.12 and Docker 29.7.2 are installed on the development machine. PostgreSQL is not installed locally; it runs in a container. The image tag is pinned to `postgres:17.12` (owner decision D-02, 07 December 2026).
 
 ## 3. Package management with uv
 
@@ -88,7 +88,7 @@ uv run pytest                 # run anything inside the project environment
 uv run ledgerlens --help
 ```
 
-`uv run ledgerlens` needs an installed entry point. `pyproject.toml` declares `[project.scripts] ledgerlens = "app.cli:app"` and uses uv's own `uv_build` backend with `module-name = "app"` and `module-root = "backend"`. **Verified on 06 December 2026:** after `uv sync`, `uv run ledgerlens --help` runs on Python 3.12.12 (the CLI is a placeholder with no commands yet). `psycopg-pool` was added explicitly; whether the checkpointer needs it separately was not tested.
+`uv run ledgerlens` needs an installed entry point. `pyproject.toml` declares `[project.scripts] ledgerlens = "app.cli:app"` and uses uv's own `uv_build` backend with `module-name = "app"` and `module-root = "backend"`. **Verified on 06 December 2026:** after `uv sync`, `uv run ledgerlens --help` runs on Python 3.12.12 (Phase 01 added the `db upgrade` and `db seed` commands). `psycopg-pool` was added explicitly; whether the checkpointer needs it separately was not tested.
 
 Rules: commit `pyproject.toml`, `uv.lock` and `.python-version`; never commit `.venv/`; add dependencies only with `uv add` so the lockfile stays authoritative; CI and Docker use `uv sync --frozen`.
 
@@ -236,11 +236,11 @@ LLM_ENABLED=false              # master switch; pipeline must work fully with it
 
 ## 7. Infrastructure
 
-`docker-compose.yml` (exists) provides one service, `postgres` (`postgres:17`, container `ledgerlens-postgres`, provisional tag), bound to `127.0.0.1:${LEDGERLENS_DB_PORT:-5433}` with a healthcheck and the named volume `ledgerlens_pgdata`. Port 5433 avoids a clash with other local PostgreSQL containers on 5432. `POSTGRES_PASSWORD` has no default and must come from `.env`. The image creates the `ledgerlens` database (application and checkpoints); the `ledgerlens_test` database for tests must be created once, for example `docker compose exec postgres createdb -U ledgerlens ledgerlens_test` (**verified** on 06 December 2026 together with `psql`). The current compose file reached `healthy` on 06 December 2026 (container `ledgerlens-postgres`, host port 5433). Connect with `127.0.0.1`, not `localhost`: on the development machine `localhost` took about 8 seconds per connection while `127.0.0.1` took 0.01 seconds. The application runs on the host through `uv run`. Business tables live in the default schema; LangGraph checkpoint tables live in a separate `langgraph` schema created through a documented bootstrap step. The checkpointer **was** pointed at the `langgraph` schema through the connection option `-csearch_path=langgraph` and created its tables there (verified in the smoke test, section 8).
+`docker-compose.yml` (exists) provides one service, `postgres` (`postgres:17.12`, container `ledgerlens-postgres`, tag pinned by owner decision D-02), bound to `127.0.0.1:${LEDGERLENS_DB_PORT:-5433}` with a healthcheck and the named volume `ledgerlens_pgdata`. Port 5433 avoids a clash with other local PostgreSQL containers on 5432. `POSTGRES_PASSWORD` has no default and must come from `.env`. The image creates the `ledgerlens` database (application and checkpoints); the `ledgerlens_test` database for tests must be created once, for example `docker compose exec postgres createdb -U ledgerlens ledgerlens_test` (**verified** on 06 December 2026 together with `psql`). The current compose file reached `healthy` on 06 December 2026 (container `ledgerlens-postgres`, host port 5433). Connect with `127.0.0.1`, not `localhost`: on the development machine `localhost` took about 8 seconds per connection while `127.0.0.1` took 0.01 seconds. The application runs on the host through `uv run`. Business tables live in the default schema; LangGraph checkpoint tables live in a separate `langgraph` schema created through a documented bootstrap step. The checkpointer **was** pointed at the `langgraph` schema through the connection option `-csearch_path=langgraph` and created its tables there (verified in the smoke test, section 8).
 
 ## 8. Compatibility smoke test
 
-A small script kept outside the repository (it is not yet a repository test) checked the following on Python 3.12.12 with the project's own environment and the `postgres:17` container:
+A small script kept outside the repository (now the repository test `tests/integration/test_dependency_smoke.py`, T-26) checked the following on Python 3.12.12 with the project's own environment and the `postgres:17` container:
 
 1. All pinned packages import.
 2. SQLAlchemy 2 + psycopg 3 connect to PostgreSQL and round-trip a `NUMERIC(18,2)` value as `Decimal`.
@@ -260,7 +260,7 @@ A small script kept outside the repository (it is not yet a repository test) che
 | 5 | The checkpointer works in the `langgraph` schema | Passed: `checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations` were created in `langgraph` only |
 | 6 | PyMuPDF and pdfplumber extract the supplied PDFs | Passed: statement (1 page) and invoices (7 pages) both found `TXN-001` / `INV-101` |
 
-Limits: the run used a minimal three-node graph, not the 14-node workflow; the full Alembic baseline and the T-26 repository test are not written. PyMuPDF now imports as `pymupdf` (the `fitz` alias warns).
+Limits: the run used a minimal three-node graph, not the 14-node workflow; the full Alembic baseline (Phase 01) and the T-26 repository test (Phase 00) were written afterwards and pass. PyMuPDF now imports as `pymupdf` (the `fitz` alias warns).
 
 ## 9. MVP versus future scope
 

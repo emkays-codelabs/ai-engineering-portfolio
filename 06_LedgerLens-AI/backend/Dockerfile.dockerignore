@@ -1,0 +1,13 @@
+.git
+.venv
+.env
+.claude
+frontend
+tests
+docs
+material
+data
+reports
+assets
+**/__pycache__
+**/node_modules
