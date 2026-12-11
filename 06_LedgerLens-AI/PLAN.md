@@ -90,7 +90,7 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 6. Phase 03 — DOCUVISION (document intelligence)
 
-**Goal:** turn the supplied PDFs into validated, evidence-carrying records.
+**Goal:** turn the supplied PDFs into validated, evidence-carrying records. *(Complete 12 Dec 2026: 119 tests pass, see TASK_TRACKER.)*
 
 **Scope:** upload validation (extension, MIME type, size); PyMuPDF embedded-text extraction with pdfplumber fallback; bank statement and invoice parsers with page and evidence references; `read_bank_statement` and `extract_invoice_data` tools; validation and the bounded repair cycle; `PDF_PARSE_FAILED` handling; malformed fixtures. EURI Vision is not used here until Phase 09 verifies its input contract.
 

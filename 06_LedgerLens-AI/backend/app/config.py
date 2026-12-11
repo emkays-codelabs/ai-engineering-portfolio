@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     fuzzy_min_similarity: float = 0.85
     min_confidence_auto: float = 0.90
     max_extraction_repairs: int = 2
+    max_upload_mb: int = 10
     max_reconciliation_retries: int = 2
     max_reviewer_investigations: int = 1
     duplicate_close_days: int = 3

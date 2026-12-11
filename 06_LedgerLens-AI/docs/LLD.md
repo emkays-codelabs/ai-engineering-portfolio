@@ -483,6 +483,8 @@ For each invoice with an accounting entry: `invoice_tax = cgst + sgst`, `varianc
 
 **Validators (Pydantic + `Decimal`):** required fields present; amounts non-negative; `direction ∈ {DR, CR}`; dates parse; for invoices `taxable_value + cgst + sgst = total_amount` within `TAX_TOLERANCE_INR`; for the statement **`opening_balance + Σ credits − Σ debits = closing_balance`**. On the supplied statement: 500,000.00 + 59,000.00 − 537,790.00 = 21,210.00. The statement prints the rupee sign as `■`; the balance parser must accept it.
 
+**Implementation notes (Phase 03).** `services/ingestion.validate_upload` runs first (extension, non-empty, `MAX_UPLOAD_MB`, `%PDF-` signature, sha256). Parsers read flattened page text (`PageText.flat`) so PyMuPDF and pdfplumber give identical records. A statement reference must contain a hyphen or a digit, a bank reference must not look like a `TXN-` id, and a balance keeps its sign (`-` or parentheses). Duplicate keys, multi-line-item invoices, over-long ids (more than 40 characters or outside `[A-Za-z0-9._/-]`) and seller names (more than 120) are errors. Repair attempts: 0 PyMuPDF, 1 pdfplumber, 2 EURI Vision (not implemented; `VISION_NOT_VERIFIED` warning). `NO_PROGRESS` = same error codes and record refs as the previous attempt. Instruction-like text produces an `EMBEDDED_INSTRUCTION_IGNORED` WARNING and changes no value.
+
 **Provenance:** every record keeps source file, page number and `source_record_key`.
 
 **LLM-produced fields** (repair path only) pass the same validators, plus evidence validation: each extracted value must be found in, or derivable from, the page text. A response failing any check is rejected with `LLM_RESPONSE_INVALID`.

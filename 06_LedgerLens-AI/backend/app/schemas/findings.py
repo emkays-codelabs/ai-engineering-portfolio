@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -63,6 +64,7 @@ class ValidationIssue(_Frozen):
     code: str
     message: str
     record_ref: str | None = None
+    severity: Literal["WARNING", "ERROR"] = "ERROR"
 
 
 class PeriodRef(_Frozen):

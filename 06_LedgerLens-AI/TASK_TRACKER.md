@@ -138,14 +138,32 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P03-01 | Upload validation: extension, MIME type, size | Not started | |
-| P03-02 | PyMuPDF text extraction with page references | Not started | |
-| P03-03 | pdfplumber fallback | Not started | |
-| P03-04 | Bank statement parser | Not started | T-01 |
-| P03-05 | Invoice parser | Not started | T-02 |
-| P03-06 | `read_bank_statement` and `extract_invoice_data` tools; `PDF_PARSE_FAILED` handling | Not started | T-03 |
-| P03-07 | Validation and bounded repair; ignore instructions embedded in documents | Not started | T-25 extraction part |
-| P03-08 | Malformed fixtures and DOCUVISION tests | Not started | |
+| P03-01 | Upload validation: extension, MIME type, size | Done | `services/ingestion.py` `validate_upload` (extension, non-empty, `MAX_UPLOAD_MB`, `%PDF-` signature, sha256); `extract_document` calls it first; 6 tests; mutation (signature check removed) -> red |
+| P03-02 | PyMuPDF text extraction with page references | Done | `extraction/pymupdf_extractor.py`, `extraction/pages.py` (page-numbered `PageText`); both supplied PDFs read |
+| P03-03 | pdfplumber fallback | Done | `extraction/pdfplumber_extractor.py`; used as repair attempt 1; both extractors give records equal to the supplied data |
+| P03-04 | Bank statement parser | Done | `extraction/statement_parser.py`: 12 transactions, header, signed balances, rupee glyph, blank-cell rows reported, duplicate keys flagged. T-01 |
+| P03-05 | Invoice parser | Done | `extraction/invoice_parser.py`: 7 invoices with CGST/SGST, one per page; multi-line items, over-long fields and duplicate numbers rejected. T-02 |
+| P03-06 | `read_bank_statement` and `extract_invoice_data` tools; `PDF_PARSE_FAILED` handling | Done | `tools/bank_statement.py` `read_bank_statement`, `tools/invoice_extraction.py` `extract_invoice_data`; truncated PDF -> `PDF_PARSE_FAILED`, no crash. T-03 |
+| P03-07 | Validation and bounded repair; ignore instructions embedded in documents | Done | `agents/docuvision.py` `extract_document`: validators, bounded repair (pymupdf then pdfplumber), `NO_PROGRESS`, `NEEDS_REVIEW`; `extraction/safety.py` embedded-instruction WARNING; values never change. T-25 extraction part |
+| P03-08 | Malformed fixtures and DOCUVISION tests | Done | `tests/unit/test_docuvision.py` (36 tests), `tests/fixtures/pdf_factory.py` (reportlab, generated); mutations: no-progress check, row-boundary guard, signature check each -> red |
+
+**Phase 03 review (12 Dec 2026, `code-reviewer` agent, ran the test file and probes):** 13 findings, re-checked by me. Fixed: balance sign was dropped (`-5,000.00`, `(5,000.00)`); a blank Ref cell shifted the description into the reference; a blank Bank Ref took the next row's id; duplicate statement keys and invoice numbers were accepted; upload validation was not wired into `extract_document`; unbounded `invoice_id` and seller name; a multi-line-item invoice kept only the last line; statement period end before start; negative `max_repairs`; a test that could not fail (`PAID?`) was removed. Not changed (see table): best-attempt selection, narrow injection detector, currency check, tool-to-tool import.
+
+**Phase 03 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 119 passed (83 + 36 new); `ruff check .` and `ruff format` clean. Supplied PDFs: 12 transactions and 7 invoices from both extractors, equal to `tests/fixtures/supplied_data.py`; statement balance 500,000.00 + 59,000.00 - 537,790.00 = 21,210.00 validated. Mutation checks red, originals restored.
+
+**Phase 03 internal documents (12 Dec 2026):** four-file `internal/` set written for Phase 03.
+
+**Items not closed (Phase 03)**
+
+| Item | Description |
+|---|---|
+| Best attempt | `extract_document` returns the last attempt, not the one with the most valid rows; only matters when attempt 0 is partly right |
+| Injection detector | Pattern list is narrow and advisory; a WARNING does not change status, so Phase 07 (AUDITRA) must surface warnings to the reviewer |
+| Currency and period | Statement currency is not checked; rows are not checked against the period |
+| Layering | `tools/invoice_extraction.py` imports `read_pages` from `tools/bank_statement.py`; move to `extraction/` when a third tool needs it |
+| Path confinement | `validate_upload` does not confine paths to an upload directory; do it in the Phase 11 API |
+| Scanned PDFs | No EURI Vision; scanned pages report `EXTRACTION_INCOMPLETE` until Phase 09 verifies the contract |
+| Repository load | Records are not yet written to PostgreSQL by DOCUVISION (`database_load_node`, Phase 04/08) |
 
 ## Phase 04 — RECONEX
 
