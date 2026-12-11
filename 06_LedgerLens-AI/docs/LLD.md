@@ -377,6 +377,14 @@ flowchart TD
 
 A payment larger than the remaining balance of a not-yet-covered invoice, and not a repeat, is recorded as `FUZZY_CANDIDATE` (`review_status = PENDING`) and raises `AMOUNT_MISMATCH` only: the reference identifies the invoice, so it does not also raise `AMBIGUOUS_MATCH_CANDIDATE`. That exception comes from stage 4 alone.
 
+**Implementation notes (Phase 02, `backend/app/domain/matching.py`).**
+- An `OTHER` debit is recorded as `NON_INVOICE` with `raises = UNKNOWN_VENDOR_OR_REFERENCE`; it is never in the unresolved set.
+- A reference that differs from an invoice id only in punctuation (`INV101`) or by one edit is stage 4 (`FUZZY_CANDIDATE`, `AMBIGUOUS_MATCH_CANDIDATE`) and is checked before stage 3, so a fuzzy reference is never silently promoted to `VENDOR_AMOUNT_WINDOW`. A punctuation-only match wins over a one-edit match.
+- Stage 3 with several fitting invoices gives one `FUZZY_CANDIDATE` with no invoice id; a reviewer chooses.
+- `MatchParams.base_date_window_days` (default: equal to `date_window_days`) fixes the window of attempt 0; a stage-3 hit only inside a widened window is `FUZZY_CANDIDATE`, never `VENDOR_AMOUNT_WINDOW`.
+- Stage 3 measures the date distance in absolute days, so a payment shortly before the invoice date also qualifies. Open point for the owner (T-nn unchanged).
+- `invoice_position` sums the decisions it is given; the caller must pass only the latest attempt (section 5.4). `MatchDecision` carries no attempt number.
+
 ### 5.4 The bounded retry
 
 **Unresolved set U** = transactions whose latest match is `UNMATCHED`, or `FUZZY_CANDIDATE` with confidence below `MIN_CONFIDENCE_AUTO`. Non-invoice items are never in U.
@@ -461,7 +469,7 @@ Severity: HIGH when days apart ≤ close threshold; MEDIUM within the lookback; 
 
 ## 8. Tax review
 
-For each invoice with an accounting entry: `invoice_tax = cgst + sgst`, `variance = invoice_tax − booked_tax`, both as `Decimal`. Also compare `total_amount` with `booked_total`. A variance beyond `TAX_TOLERANCE_INR` raises `TAX_MISMATCH` with the invoice id, the accounting `entry_id`, both values and the signed difference. The LLM may phrase the explanation; it never produces the numbers.
+For each invoice with an accounting entry: `invoice_tax = cgst + sgst`, `variance = invoice_tax − booked_tax`, both as `Decimal`. Also compare `total_amount` with `booked_total`. Implementation: `is_mismatch` is true when either the tax variance or the total variance exceeds the tolerance. A variance beyond `TAX_TOLERANCE_INR` raises `TAX_MISMATCH` with the invoice id, the accounting `entry_id`, both values and the signed difference. The LLM may phrase the explanation; it never produces the numbers.
 
 ## 9. Extraction and validation
 

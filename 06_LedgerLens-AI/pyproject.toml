@@ -57,7 +57,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["backend", "tests/integration"]
+pythonpath = ["backend", "tests/integration", "tests/fixtures"]
 addopts = "-ra"
 markers = [
     "integration: needs the PostgreSQL test database (docker compose up -d)",

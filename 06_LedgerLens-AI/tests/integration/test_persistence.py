@@ -9,7 +9,6 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-import psycopg
 import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
@@ -39,30 +38,6 @@ EXPECTED_TABLES = {
     "reconciliation_matches", "audit_exceptions", "exception_sources", "exception_history",
     "review_decisions", "validation_issues", "report_artifacts", "workflow_events",
 }  # fmt: skip
-
-
-@pytest.fixture(scope="module")
-def url(test_dsn: str) -> str:
-    return test_dsn.replace("postgresql://", "postgresql+psycopg://", 1)
-
-
-@pytest.fixture(scope="module")
-def engine(url: str, test_dsn: str):
-    """Fresh, migrated test database. Guarded by the `_test` name check in `test_dsn`."""
-    with psycopg.connect(test_dsn, autocommit=True) as conn:
-        conn.execute("DROP SCHEMA IF EXISTS public CASCADE")
-        conn.execute("CREATE SCHEMA public")
-        conn.execute(f"DROP SCHEMA IF EXISTS {checkpointing.SCHEMA} CASCADE")
-    database.upgrade(url)
-    eng = database.create_db_engine(url)
-    yield eng
-    eng.dispose()
-
-
-@pytest.fixture
-def seeded(engine):
-    """The supplied seed, committed once (idempotent). Session tests never seed inside a rollback."""
-    return _seeded(engine)
 
 
 @pytest.fixture

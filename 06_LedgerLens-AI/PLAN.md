@@ -78,9 +78,11 @@ If the owner wants these moved, record it as an ADR first.
 
 **Acceptance:** `alembic upgrade head` on an empty database creates every object; the seed and the verification queries of `LLD.md` Appendix B match; a rerun of the loader leaves row counts unchanged; monetary columns are `NUMERIC(18,2)`; constraints reject a negative amount and an invalid direction. Tests use PostgreSQL only.
 
+**Per-phase deliverables (owner rule, 12 Dec 2026):** at the end of every phase, besides the docs and root sync, write the four `internal/` files listed in `MEMORY.md` (plain-language explainer, system-design evolution, infra evolution, interview Q&A).
+
 ## 5. Phase 02 — Data Schemas & Financial Domain
 
-**Goal:** typed models and pure deterministic rules with no I/O.
+**Goal:** typed models and pure deterministic rules with no I/O. *(Complete 12 Dec 2026: 83 tests pass, see TASK_TRACKER.)*
 
 **Scope:** Pydantic models for transactions, invoices, statement headers, matches, exceptions, findings and `LLMClient` results; `Decimal` money helpers; name and reference normalization (`LLD.md` §5.1); transaction categorization (§5.2); the cascade strategies as pure functions (§5.3); duplicate-candidate scoring (§7); overpayment and outstanding balance (§6); tax difference (§8); statement-balance and invoice-total validators (§9).
 

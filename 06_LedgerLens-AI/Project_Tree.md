@@ -104,8 +104,10 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `.git/` | exists, no commits yet |
 | `.venv/` | local, git-ignored |
 | `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` is a placeholder) |
+| `internal/` (explain_codebase, design_evolution, Infra_design_evolution, QnA: four files per phase, written after each phase; Phases 00-02 exist) | exists |
+| `backend/app/domain/` (money, similarity, normalization, categorization, matching, duplicates, overpayment, tax, validators), `backend/app/schemas/` (enums, common, records, findings, llm), `tests/fixtures/supplied_data.py` | exist and are tested (Phase 02) |
 | `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
-| `data/`, `reports/`, other `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`); no matching, extraction or agent logic yet |
+| `data/`, `reports/`, other `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`); no extraction, repository-driven reconciliation or agent logic yet |
 
 ---
 

@@ -107,16 +107,32 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P02-01 | Pydantic models: transaction, invoice, statement header, source reference | Not started | |
-| P02-02 | Pydantic models: match, exception, finding, reconciliation result, `LLMClient` results | Not started | |
-| P02-03 | `Decimal` money helpers and a no-float guard | Not started | |
-| P02-04 | Name and reference normalization with test vectors | Not started | T-23 |
-| P02-05 | Transaction categorizer (non-invoice categories) | Not started | T-15 domain part |
-| P02-06 | Cascade strategies as pure functions with direction and vendor guards | Not started | T-22 domain part |
-| P02-07 | Duplicate-candidate scoring | Not started | T-10 domain part |
-| P02-08 | Overpayment, outstanding balance and tax-difference rules | Not started | T-09, T-11, T-12, T-16 domain parts |
-| P02-09 | Statement-balance and invoice-total validators; calibrate numeric defaults | Not started | T-04, T-05, T-06; D-03 |
-| P02-10 | Domain unit tests on the supplied values | Not started | |
+| P02-01 | Pydantic models: transaction, invoice, statement header, source reference | Done | `schemas/records.py`, `enums.py`, `common.py` (frozen models, `Money` = Decimal with 2 dp, SourceRef on every record) |
+| P02-02 | Pydantic models: match, exception, finding, reconciliation result, `LLMClient` results | Done | `schemas/findings.py`, `schemas/llm.py` (MatchDecision, InvoicePosition, DuplicateCandidate, TaxDifference, ValidationIssue; untrusted-LLM result models) |
+| P02-03 | `Decimal` money helpers and a no-float guard | Done | `domain/money.py` rejects float/bool/NaN/>2 dp; `tests/unit/test_no_float_in_financial_paths.py` (AST guard; only `domain/similarity.py` may use float). Guard self-test proves it detects a float |
+| P02-04 | Name and reference normalization with test vectors | Done | `domain/normalization.py`, `similarity.py`; `test_normalization`. T-23 |
+| P02-05 | Transaction categorizer (non-invoice categories) | Done | `domain/categorization.py`; supplied txns categorized (TXN-004 receipt, TXN-006 GST, TXN-009 bank charge, TXN-008 vendor payment without invoice). T-15 domain part |
+| P02-06 | Cascade strategies as pure functions with direction and vendor guards | Done | `domain/matching.py` `run_cascade` (one pass), `retry_params`, `unresolved_set`, `result_hash`. TXN-008 stays UNMATCHED; retry attempt 1 gives an identical `result_hash` (NO_PROGRESS); widened-window hits are only pending FUZZY_CANDIDATE. T-22 domain part |
+| P02-07 | Duplicate-candidate scoring | Done | `domain/duplicates.py`: INV-102 pair HIGH score 1.00; INV-101 pair 16 days apart MEDIUM score 0.80; reversal gives LOW; beyond 30-day lookback no candidate. T-10 domain part |
+| P02-08 | Overpayment, outstanding balance and tax-difference rules | Done | `domain/overpayment.py` (INV-101 surplus 118,000; INV-102 23,600; INV-103 outstanding 59,000; INV-107 unpaid 29,500), `domain/tax.py` (only INV-106, difference 1,000.00). T-09, T-11, T-12, T-16 domain parts |
+| P02-09 | Statement-balance and invoice-total validators; calibrate numeric defaults | Done | `domain/validators.py` (invoice total, statement 500,000 + 59,000 - 537,790 = 21,210). Numeric defaults kept as the LLD defaults (D-03): the supplied data needs no change; recorded in `MatchParams`. T-04, T-05, T-06; D-03 |
+| P02-10 | Domain unit tests on the supplied values | Done | `tests/unit/test_domain_rules.py` (25 tests), `tests/fixtures/supplied_data.py`, `tests/integration/test_supplied_data_matches_seed.py` (fixture equals seeded DB). Mutation checks: dropping the vendor guard, counting pending candidates as paid, ignoring the lookback each turned a test red; originals restored byte-equal |
+
+**Phase 02 review (12 Dec 2026, `code-reviewer` agent, read-only, it ran no code):** 12 findings, each re-checked by me against the LLD. Fixed: a fuzzy reference (`INV101`) was a `VENDOR_AMOUNT_WINDOW` instead of a `FUZZY_CANDIDATE` (T-08); a total variance without a tax variance was not flagged (LLD section 8); a credit dated before the repeat could mark a duplicate as reversed; the duplicate lookback now runs from the predecessor payment; `base_date_window_days` now follows `date_window_days`; `to_money` no longer leaks a raw `decimal.InvalidOperation` and enforces `NUMERIC(18,2)` range; statement balances may be negative; the seed-equality test compares every field; added tests for T-04, T-08, tolerance boundary, retry-bound fixture. Not changed: a bare `ValueError` for an uncategorized row (a programming error, not input); no `attempt_no` on `MatchDecision` (caller rule, documented in LLD 5.3).
+
+**Phase 02 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 83 passed (45 earlier + 38 new); `uv run python -m ruff check .` and `ruff format` clean. Mutation checks (vendor guard, pending-counted-as-paid, duplicate lookback) each turned a test red; originals restored.
+
+**Phase 02 internal documents (12 Dec 2026):** `internal/` four-file set written for Phases 00, 01 and 02 (explainer, design evolution, infra evolution, Q&A).
+
+**Items not closed (Phase 02)**
+
+| Item | Description |
+|---|---|
+| D-09 | Owner decision on the seed-PDF `source_file` defaults in LLD Appendix A (carried from Phase 01) |
+| Stage-3 date distance | Absolute days (a payment before the invoice date also qualifies); owner may require payment on or after the invoice date |
+| `attempt_no` on `MatchDecision` | Latest-attempt rule is enforced by the caller (Phase 04 repository query), not by the domain function |
+| Calibration | Duplicate score weights and 0.70/0.80/0.90/0.95 confidences are LLD defaults, not calibrated on more data (D-03) |
+| `schemas/common.py` imports `domain/money.py` | One-way today (schemas -> domain money only); keep an eye on cycles |
 
 ## Phase 03 — DOCUVISION
 
