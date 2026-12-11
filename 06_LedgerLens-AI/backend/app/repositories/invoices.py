@@ -38,3 +38,17 @@ def get_invoice(session: Session, invoice_id: str) -> Invoice | None:
 
 def list_invoices(session: Session) -> list[Invoice]:
     return list(session.execute(select(Invoice).order_by(Invoice.invoice_id)).scalars())
+
+
+def list_vendor_names(session: Session) -> list[str]:
+    """The vendor master (seeded and invoice sellers). Payees are categorized against it."""
+    return list(session.execute(select(Vendor.vendor_name).order_by(Vendor.vendor_id)).scalars())
+
+
+def list_invoices_with_vendor(session: Session) -> list[tuple[Invoice, str]]:
+    stmt = (
+        select(Invoice, Vendor.vendor_name)
+        .join(Vendor, Vendor.vendor_id == Invoice.vendor_id)
+        .order_by(Invoice.invoice_id)
+    )
+    return [(inv, name) for inv, name in session.execute(stmt).all()]

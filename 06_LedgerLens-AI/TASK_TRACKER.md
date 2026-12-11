@@ -169,13 +169,30 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P04-01 | `load_records_to_db` with idempotent insert and categorization | Not started | |
-| P04-02 | `match_transactions`: one cascade pass | Not started | T-07 |
-| P04-03 | Fuzzy candidates never auto-confirmed | Not started | T-08 |
-| P04-04 | Partial payment and outstanding balance | Not started | T-09 |
-| P04-05 | Unmatched debit and unpaid invoice outcomes | Not started | T-13, T-14 |
-| P04-06 | Reconciliation run tracking; latest-attempt rule | Not started | |
-| P04-07 | Direction and vendor guard and idempotent rematch tests | Not started | T-22 |
+| P04-01 | `load_records_to_db` with idempotent insert and categorization | Done | `tools/database_loader.py` `load_records_to_db` (vendors, invoices, statement, transactions, accounting entries; provenance kept); `categorize_pending` re-derives categories against the current vendor master; rerun inserts 0, conflicts reported |
+| P04-02 | `match_transactions`: one cascade pass | Done | `tools/transaction_matching.py` `match_transactions`: one cascade pass = one `reconciliation_runs` attempt; attempt 0 equals LLD 14.1 (5 exact, 1 partial, 2 surplus, 3 non-invoice, 1 unmatched). T-07 |
+| P04-03 | Fuzzy candidates never auto-confirmed | Done | fuzzy candidates stored `PENDING`, confidence <= 0.70, never counted as paid; several fitting invoices give one pending row each. T-08 |
+| P04-04 | Partial payment and outstanding balance | Done | INV-103 paid 59,000, outstanding 59,000; INV-101 paid 236,000 (surplus 118,000); `positions_for_run`. T-09 |
+| P04-05 | Unmatched debit and unpaid invoice outcomes | Done | TXN-008 UNMATCHED (not INV-105), INV-107 unpaid 29,500, TXN-004 NON_INVOICE. T-13, T-14 |
+| P04-06 | Reconciliation run tracking; latest-attempt rule | Done | `agents/reconex.py` `reconcile`; `decide_retry` (RESOLVED/EXHAUSTED/NO_PROGRESS); attempts 0 UNRESOLVED and 1 NO_PROGRESS with the same hash; 24 rows stored, 12 read (latest attempt); lowering the bound on an existing run is rejected |
+| P04-07 | Direction and vendor guard and idempotent rematch tests | Done | `tests/integration/test_reconciliation.py` (15 tests on PostgreSQL), 8 new unit cases; mutations (no-progress rule, retry loop, vendor guard, reviewed-row preservation, bound guard) each -> red, originals restored. T-22 |
+
+**Phase 04 review (12 Dec 2026, `code-reviewer` agent, ran probes):** 12 findings, re-checked. Fixed: categories went stale when the vendor master changed (now re-derived on every load and match); lowering `max_retries` on an existing run corrupted its attempt history (now rejected); several fitting invoices were stored as one row with an arbitrary invoice id (now one pending row per candidate); a replay overwrote the content of a reviewer-accepted match (now frozen with its status); a missing source page became page 1 (now an error). Found by my own test, not the review: the match upsert could not hit the `COALESCE(invoice_id,'')` unique index (Phase 01 defect, fixed with a literal).
+
+**Phase 04 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 141 passed (119 + 22 new); `ruff check .` and `ruff format` clean. The supplied PDFs are extracted, loaded into `ledgerlens_test` and reconciled: oracle 14.1 and 14.3 reproduced; retry ends `NO_PROGRESS` after one retry.
+
+**Phase 04 internal documents (12 Dec 2026):** four-file `internal/` set written for Phase 04.
+
+**Items not closed (Phase 04)**
+
+| Item | Description |
+|---|---|
+| D-10 (owner decision) | Source of the vendor master: loading only the two PDFs leaves UNKNOWN CONSULTING out, so TXN-008 would be `OTHER` (UNKNOWN_VENDOR) instead of the oracle's `UNMATCHED`. `load_records_to_db(vendor_master=...)` takes it explicitly; Phase 10 must supply it (seed vendor table) |
+| `raises` not stored | The exception hints of a decision (AMBIGUOUS, AMOUNT_MISMATCH, UNKNOWN_VENDOR) are not persisted; SENTRIX (Phase 05) derives exceptions from `match_type`, rationale and the transaction category |
+| Reviewer decisions across attempts | A review on an attempt-0 row does not carry into a later attempt's row; review happens after reconciliation, so the carry-forward is a Phase 08 resume concern |
+| Replay guard | Replay compares only the unresolved-set hash and parameters; a replay after the data changed under the same attempt number is not fully detected (hash the full decision set later) |
+| Layering | `transaction_matching` calls `categorize_pending` from `database_loader` (tool to tool) |
+| Reviewer-accepted candidates | An ACCEPTED fuzzy candidate is not yet counted as paid in `invoice_position`; AUDITRA/NEXUS rules in Phases 07-08 define that |
 
 ## Phase 05 — SENTRIX
 

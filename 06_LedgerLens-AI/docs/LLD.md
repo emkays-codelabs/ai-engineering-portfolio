@@ -380,7 +380,8 @@ A payment larger than the remaining balance of a not-yet-covered invoice, and no
 **Implementation notes (Phase 02, `backend/app/domain/matching.py`).**
 - An `OTHER` debit is recorded as `NON_INVOICE` with `raises = UNKNOWN_VENDOR_OR_REFERENCE`; it is never in the unresolved set.
 - A reference that differs from an invoice id only in punctuation (`INV101`) or by one edit is stage 4 (`FUZZY_CANDIDATE`, `AMBIGUOUS_MATCH_CANDIDATE`) and is checked before stage 3, so a fuzzy reference is never silently promoted to `VENDOR_AMOUNT_WINDOW`. A punctuation-only match wins over a one-edit match.
-- Stage 3 with several fitting invoices gives one `FUZZY_CANDIDATE` with no invoice id; a reviewer chooses.
+- Stage 3 with several fitting invoices gives one pending `FUZZY_CANDIDATE` row per candidate invoice (the table requires an invoice id and accepting one row never confirms another); a reviewer chooses.
+- Persistence (Phase 04): `load_records_to_db` loads records with provenance; categories are re-derived against the current vendor master on every load and match (derived data, source fields untouched); `reconcile` writes attempt 0..n, rejects a smaller `max_retries` on a run that already has later attempts, and a reviewer-ACCEPTED/REJECTED match keeps its status and content on replay. The vendor master must be supplied explicitly (`vendor_master=`), because the PDFs do not list payees without invoices.
 - `MatchParams.base_date_window_days` (default: equal to `date_window_days`) fixes the window of attempt 0; a stage-3 hit only inside a widened window is `FUZZY_CANDIDATE`, never `VENDOR_AMOUNT_WINDOW`.
 - Stage 3 measures the date distance in absolute days, so a payment shortly before the invoice date also qualifies. Open point for the owner (T-nn unchanged).
 - `invoice_position` sums the decisions it is given; the caller must pass only the latest attempt (section 5.4). `MatchDecision` carries no attempt number.

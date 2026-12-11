@@ -288,19 +288,20 @@ def run_cascade(
                 )
             continue
         if len(window_hits) > 1:
-            ids = ", ".join(sorted(i.invoice_id for i in window_hits))
-            out.append(
-                _decision(
-                    txn,
-                    None,
-                    txn.amount,
-                    MatchType.FUZZY_CANDIDATE,
-                    "0.70",
-                    f"several invoices fit ({ids}); a reviewer must choose",
-                    pending=True,
-                    raises=ExceptionType.AMBIGUOUS_MATCH_CANDIDATE,
+            ids = sorted(i.invoice_id for i in window_hits)
+            for invoice_id in ids:  # one pending row per candidate: the reviewer picks, we do not
+                out.append(
+                    _decision(
+                        txn,
+                        invoice_id,
+                        txn.amount,
+                        MatchType.FUZZY_CANDIDATE,
+                        "0.70",
+                        f"one of several fitting invoices ({', '.join(ids)}); reviewer must choose",
+                        pending=True,
+                        raises=ExceptionType.AMBIGUOUS_MATCH_CANDIDATE,
+                    )
                 )
-            )
             continue
 
         # Stage 4: a single fuzzy candidate (one-edit reference or similar vendor name).
@@ -338,6 +339,36 @@ def run_cascade(
             )
         )
     return out
+
+
+@dataclass(frozen=True)
+class RetryDecision:
+    """Outcome of one attempt and whether another attempt follows (docs/LLD.md section 5.4)."""
+
+    retry: bool
+    outcome: str  # UNRESOLVED (loop continues), RESOLVED, EXHAUSTED or NO_PROGRESS
+
+
+def decide_retry(
+    *,
+    attempt_no: int,
+    unresolved_count: int,
+    max_retries: int,
+    result_hash: str,
+    previous_hash: str | None,
+) -> RetryDecision:
+    """Retry only while U is non-empty, attempts remain and the hash changed since the last one.
+
+    Attempt 0 is the initial cascade; the first retry is allowed without a comparison. From
+    attempt 1 on, an unchanged `result_hash` means the changed parameters found nothing new.
+    """
+    if unresolved_count == 0:
+        return RetryDecision(False, "RESOLVED")
+    if attempt_no >= 1 and previous_hash is not None and result_hash == previous_hash:
+        return RetryDecision(False, "NO_PROGRESS")
+    if attempt_no >= max_retries:
+        return RetryDecision(False, "EXHAUSTED")
+    return RetryDecision(True, "UNRESOLVED")
 
 
 def unresolved_set(

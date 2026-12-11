@@ -40,19 +40,6 @@ EXPECTED_TABLES = {
 }  # fmt: skip
 
 
-@pytest.fixture
-def session(engine, seeded):
-    """A session whose work is rolled back, so tests do not leak rows into each other."""
-    with engine.connect() as conn:
-        outer = conn.begin()
-        from sqlalchemy.orm import Session
-
-        s = Session(bind=conn, join_transaction_mode="create_savepoint")
-        yield s
-        s.close()
-        outer.rollback()
-
-
 def _seeded(engine):
     with database.session_scope(engine) as s:
         return seed.load_seed(s)

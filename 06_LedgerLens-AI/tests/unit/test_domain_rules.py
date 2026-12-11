@@ -405,3 +405,31 @@ def test_t17_bound_is_exhausted_by_a_changing_fixture(txns):
             )
         )
     assert len(set(hashes)) == 3  # progress each time: only the bound (2 retries) stops the loop
+
+
+# --- retry decision (T-17) ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("attempt", "unresolved", "max_retries", "same_hash", "retry", "outcome"),
+    [
+        (0, 0, 2, False, False, "RESOLVED"),
+        (0, 1, 2, False, True, "UNRESOLVED"),  # first retry needs no hash comparison
+        (0, 1, 0, False, False, "EXHAUSTED"),  # no retries allowed
+        (1, 1, 2, True, False, "NO_PROGRESS"),  # same unresolved set as attempt 0
+        (1, 1, 2, False, True, "UNRESOLVED"),  # progress: continue
+        (2, 1, 2, False, False, "EXHAUSTED"),  # bound reached even with progress
+        (1, 0, 2, True, False, "RESOLVED"),  # resolved wins over a same hash
+    ],
+)
+def test_decide_retry_table(attempt, unresolved, max_retries, same_hash, retry, outcome):
+    from app.domain.matching import decide_retry
+
+    verdict = decide_retry(
+        attempt_no=attempt,
+        unresolved_count=unresolved,
+        max_retries=max_retries,
+        result_hash="a" if same_hash else "b",
+        previous_hash=None if attempt == 0 else "a",
+    )
+    assert (verdict.retry, verdict.outcome) == (retry, outcome)

@@ -6,7 +6,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -80,25 +80,27 @@ def upsert_match(
         "review_status": review_status,
     }
     stmt = pg_insert(ReconciliationMatch).values(**values)
+    reviewed = ReconciliationMatch.review_status.in_(["ACCEPTED", "REJECTED"])
     stmt = stmt.on_conflict_do_update(
         index_elements=[
             ReconciliationMatch.reconciliation_run_id,
             ReconciliationMatch.transaction_id,
-            func.coalesce(ReconciliationMatch.invoice_id, ""),
+            func.coalesce(ReconciliationMatch.invoice_id, literal_column("''")),
         ],
         set_={
             **{
-                k: v
+                k: case(
+                    (reviewed, getattr(ReconciliationMatch, k)),
+                    else_=v,
+                )
                 for k, v in values.items()
                 if k
                 not in ("reconciliation_run_id", "transaction_id", "invoice_id", "review_status")
             },
-            # A reviewer's ACCEPTED/REJECTED decision survives any replay or re-run.
+            # A reviewer's ACCEPTED/REJECTED decision survives any replay, and so does the
+            # content the reviewer judged (type, amount, confidence, rationale).
             "review_status": case(
-                (
-                    ReconciliationMatch.review_status.in_(["ACCEPTED", "REJECTED"]),
-                    ReconciliationMatch.review_status,
-                ),
+                (reviewed, ReconciliationMatch.review_status),
                 else_=review_status,
             ),
         },

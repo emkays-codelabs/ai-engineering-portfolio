@@ -98,7 +98,7 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 7. Phase 04 — RECONEX (reconciliation)
 
-**Goal:** the deterministic reconciliation engine.
+**Goal:** the deterministic reconciliation engine. *(Complete 12 Dec 2026: 141 tests pass, see TASK_TRACKER.)*
 
 **Scope:** `load_records_to_db` and `match_transactions` tools; one cascade pass per attempt (`EXACT_REF_AMOUNT`, `PARTIAL_REF`, `REF_SURPLUS`, `VENDOR_AMOUNT_WINDOW`, `FUZZY_CANDIDATE`, `NON_INVOICE`, `UNMATCHED`); partial payments and outstanding balances; reconciliation run tracking; latest-attempt rule (`LLD.md` §5.4); idempotent rematch.
 
