@@ -296,7 +296,7 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 
 ## Implementation status
 
-Phases 00-11 are built (the oracle passes end to end): persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports, and the NEXUS graph with interrupt and resume. The LLM layer exists with a refusing EURI adapter (ADR-14). The REST API (`/api/v1`, `docs/API_CONTRACT.md`) is built in Phase 11; the frontend is not yet built.
+Phases 00-13 are built (the oracle passes end to end): persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports, and the NEXUS graph with interrupt and resume. The LLM layer exists with a refusing EURI adapter (ADR-14). The REST API (`/api/v1`, `docs/API_CONTRACT.md`) is built in Phase 11; the React frontend (Phase 12) reads it; end-to-end, security and Docker checks ran in Phase 13.
 
 ## 11. Open items
 

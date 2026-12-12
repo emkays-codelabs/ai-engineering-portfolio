@@ -72,7 +72,7 @@ export interface AuditException {
   severity: Severity;
   sources: string[];
   flags: string[];
-  deterministicFinding: string;
+  deterministicFinding: string; // template text built from rules; empty when the server sent LLM text
   agentExplanation: string;
   recommendedAction: string;
   evidence: EvidenceItem[];

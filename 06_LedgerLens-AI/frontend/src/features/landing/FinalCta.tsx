@@ -12,7 +12,7 @@ export function FinalCta() {
       <Reveal className="relative mx-auto max-w-4xl px-4 py-24 text-center">
         <h2 className="font-display text-4xl font-semibold leading-tight text-white sm:text-6xl">Make every financial decision traceable.</h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-200">Bring documents, reconciliation, exception intelligence and audit evidence into one connected workflow.</p>
-        <Link to={user ? "/overview" : "/login"} className="mt-9 inline-flex items-center gap-2 rounded-xl bg-teal px-8 py-4 text-lg font-semibold text-navy shadow-[0_12px_30px_-10px_rgba(0,168,143,0.9)] transition hover:-translate-y-0.5 hover:bg-[#00bfa3]">Explore the Demo<ArrowRight size={20} aria-hidden /></Link>
+        <Link to={user ? "/overview" : "/login"} className="mt-9 inline-flex items-center gap-2 rounded-xl bg-teal px-8 py-4 text-lg font-semibold text-navy shadow-[0_12px_30px_-10px_rgba(0,168,143,0.9)] transition hover:-translate-y-0.5 hover:bg-[#00bfa3]">Open the app<ArrowRight size={20} aria-hidden /></Link>
       </Reveal>
     </section>
   );

@@ -16,7 +16,7 @@ LedgerLens AI/
 ├── .gitignore                       # exists
 ├── .env.example                     # exists: placeholders only; real .env is never committed
 ├── Project_Tree.md                  # exists: this file (repository structure)
-├── frontend/                        # exists: React + Vite + TypeScript prototype with demo data (Phase 12 in progress)
+├── frontend/                        # exists: React + Vite + TypeScript app on the REST API (Phase 12); landing page uses static sample data
 ├── assets/branding/                 # exists: source of truth for brand assets (README.md + 5 PNG variants)
 ├── PLAN.md                          # exists: 14-phase implementation roadmap (Phases 00-13)
 ├── TASK_TRACKER.md                  # exists: task-level tracking for PLAN.md
@@ -39,7 +39,7 @@ LedgerLens AI/
 │   └── README.txt
 ├── docs/                            # exists: Markdown only
 │   ├── BRD.md   PRD.md   HLD.md   LLD.md   System_Design.md   Final_Tech_Stack.md   # BRD, PRD frozen (read-only); HLD, LLD, System_Design, Final_Tech_Stack living (ADR-11)
-│   ├── FRONTEND_DESIGN_SPEC.md      # exists: future-scope frontend design draft (not frozen, not MVP)
+│   ├── FRONTEND_DESIGN_SPEC.md      # exists: light-theme frontend design specification (implemented in Phase 12)
 │   └── README.md                    # documentation index (not frozen)
 ├── backend/                         # exists: Python code (`module-root` in pyproject.toml)
 │   └── app/

@@ -320,7 +320,7 @@ Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment exec
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the 14-node LangGraph workflow with PostgreSQL checkpoints, interrupt and resume, and the `run`, `status`, `review`, `resume` and `report` commands (Phase 08), and the tests. **Planned (not implemented):** the REST API, the frontend and end-to-end testing (Phases 11-13).
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the 14-node LangGraph workflow with PostgreSQL checkpoints, interrupt and resume, and the `run`, `status`, `review`, `resume` and `report` commands (Phase 08), and the tests. The REST API (`/api/v1`, Phase 11), the React web app (Phase 12) and the integration, security and Docker checks (Phase 13) work too. **Not verified:** EURI chat, vision and PDF capabilities (they need your key and a controlled test; the adapter refuses until then).
 
 Windows PowerShell, from the repository root:
 
@@ -336,8 +336,19 @@ uv run ledgerlens --help                # db, run, status, resume, review, repor
 uv run python -m pytest -q              # the full suite (needs the container running)
 ```
 
+### Demo in one command (Docker)
+
 ```powershell
-# The audit workflow (Phase 08 onward). --reference supplies the vendor master and the booked
+Copy-Item .env.example .env            # set POSTGRES_PASSWORD (URL-safe: no @ / : ? #)
+docker compose up -d --build           # PostgreSQL, one-shot migrations, the API and the web app
+```
+
+Open **http://127.0.0.1:8080**, enter a reviewer name, go to **Audit Runs**, choose `material/02_Synthetic_Bank_Statement.pdf` and `material/03_Synthetic_Vendor_Invoices.pdf`, and start the run. The 8 expected findings appear, including the INV-106 tax difference of 1,000.00. Record a decision for each under **Human Review**, press **Continue run** on Audit Runs, then download the CSV and PDF under **Reports**. The API is at http://127.0.0.1:8001 (`/docs` for the OpenAPI page). All ports are bound to 127.0.0.1; there is no login.
+
+Without Docker for the app: `uv run ledgerlens serve` (API on 127.0.0.1:8000) and, in `frontend/`, `npm install` then `npm run dev` (http://127.0.0.1:5173). See `frontend/README.md`.
+
+```powershell
+# The audit workflow from the command line (Phase 08 onward). --reference supplies the vendor master and the booked
 # accounting entries that the PDFs do not contain (open decision D-10); the file below holds the
 # supplied seed values. Pass the same --reference to status and resume.
 uv run ledgerlens db upgrade
@@ -419,7 +430,7 @@ Categories, not exceptions: TXN-004 customer receipt, TXN-006 GST payment, TXN-0
 
 27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **Only T-26 and the foundation tests have run (Phase 00).** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed on Python 3.12.
 
-Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **261 passed** (unit tests, and integration tests on the PostgreSQL test database including a restart-safe resume in a separate process and the full oracle run). Coverage of `backend/app` is 96 % (`--cov=backend/app`). T-01 to T-27 each have an executed result in `docs/LLD.md` section 15; T-28 to T-37 belong to Phases 11-13.
+Commands: `uv run python -m pytest tests -q` (backend) and `cd frontend; npm run check` (type check, lint, Vitest, build). Result on 12 December 2026: **286 backend tests passed** (unit tests, and integration tests on the PostgreSQL test database including a restart-safe resume in a separate process, the full oracle run, the API, the security checklist and an end-to-end journey over real HTTP) and **75 frontend tests passed** plus a Playwright browser journey (inside the backend count). T-01 to T-37 each have an executed result in `docs/LLD.md` section 15 (T-35 is a Playwright browser journey plus an HTTP journey).
 
 [Back to top](#ledgerlens-ai)
 
@@ -427,7 +438,7 @@ Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **261 p
 
 Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), Phase 01 (Alembic baseline, models, repositories, idempotency keys, seed loader, checkpoint lifecycle, `db upgrade` and `db seed`), Dockerfiles for the frontend and the backend, documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, and an initialised `uv` project.
 
-Done as well: Phases 02-10 (domain, extraction, reconciliation, SENTRIX, TAXORA, AUDITRA and reports, the 14-node graph, the LLM layer with a refusing EURI adapter, and the oracle run). Phase 11 (REST API, `docs/API_CONTRACT.md`) is done too. Not done: the frontend (Phase 12), integration and security testing (Phase 13), EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
+Done as well: Phases 02-10 (domain, extraction, reconciliation, SENTRIX, TAXORA, AUDITRA and reports, the 14-node graph, the LLM layer with a refusing EURI adapter, and the oracle run). Phase 11 (REST API, `docs/API_CONTRACT.md`) and Phase 12 (React frontend on the live API) are done too. Phase 13 (end-to-end over HTTP, security checks, dependency audit, Docker) is done as well. Not done: EURI verification (needs a key), the owner's vector logo, calibration of numeric defaults, rendering check of the Mermaid diagrams.
 
 The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-13) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
 
@@ -472,7 +483,7 @@ LedgerLens AI/
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 
-Phases 00-11 are implemented and tested (273 tests). The REST API (`ledgerlens serve`, `/api/v1`) is implemented in Phase 11; see [`Project_Tree.md`](Project_Tree.md).
+Phases 00-12 are implemented and tested (276 Python tests, 56 frontend tests). The REST API (`ledgerlens serve`, `/api/v1`) is implemented in Phase 11; see [`Project_Tree.md`](Project_Tree.md).
 
 [Back to top](#ledgerlens-ai)
 

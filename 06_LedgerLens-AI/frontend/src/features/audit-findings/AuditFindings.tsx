@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useDemo } from "../../app/DemoState";
+import { useData } from "../../app/LiveData";
 import { ReviewBadge } from "../../components/DomainBadges";
 import { SeverityBadge } from "../../components/ui/Badge";
 import { Amount, Mono } from "../../components/ui/Amount";
@@ -12,7 +12,7 @@ import { label } from "../../lib/format";
 import type { AuditException } from "../../types";
 
 export function AuditFindings() {
-  const { exceptions } = useDemo();
+  const { exceptions } = useData();
   const [q, setQ] = useState("");
   const [sev, setSev] = useState("ALL");
   const [st, setSt] = useState("ALL");
@@ -34,7 +34,7 @@ export function AuditFindings() {
         <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-[1fr_160px_220px]">
           <SearchInput value={q} onChange={setQ} placeholder="Search finding, subject or type" />
           <SelectField label="Severity" value={sev} onChange={setSev} options={[{ value: "ALL", label: "All" }, { value: "HIGH", label: "High" }, { value: "MEDIUM", label: "Medium" }]} />
-          <SelectField label="Resolution status" value={st} onChange={setSt} options={[{ value: "ALL", label: "All" }, { value: "PENDING", label: "Pending review" }, { value: "APPROVED", label: "Approved (simulated)" }, { value: "REJECTED", label: "Rejected (simulated)" }, { value: "INVESTIGATION_REQUESTED", label: "Investigation requested" }]} />
+          <SelectField label="Resolution status" value={st} onChange={setSt} options={[{ value: "ALL", label: "All" }, { value: "PENDING", label: "Pending review" }, { value: "APPROVED", label: "Approved" }, { value: "REJECTED", label: "Rejected" }]} />
         </div>
         <DataTable columns={cols} rows={rows} rowKey={(e) => e.id} />
       </Card>

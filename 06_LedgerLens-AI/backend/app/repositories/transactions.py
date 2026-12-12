@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models import BankStatement, BankTransaction
+from app.models import AuditRunDocument, BankStatement, BankTransaction, SourceDocument
 from app.repositories._common import InsertResult, insert_idempotent
 
 
@@ -48,6 +49,28 @@ def get_transaction(session: Session, transaction_id: str) -> BankTransaction | 
 def list_transactions(session: Session) -> list[BankTransaction]:
     stmt = select(BankTransaction).order_by(
         BankTransaction.transaction_date, BankTransaction.transaction_id
+    )
+    return list(session.execute(stmt).scalars())
+
+
+def _run_file_names(run_id: uuid.UUID):
+    """File names of the documents attached to a run: the provenance every record carries."""
+    return (
+        select(SourceDocument.file_name)
+        .join(
+            AuditRunDocument,
+            AuditRunDocument.source_document_id == SourceDocument.source_document_id,
+        )
+        .where(AuditRunDocument.run_id == run_id)
+    )
+
+
+def list_transactions_for_run(session: Session, run_id: uuid.UUID) -> list[BankTransaction]:
+    """Transactions loaded from the documents attached to this run, not the whole database."""
+    stmt = (
+        select(BankTransaction)
+        .where(BankTransaction.source_file.in_(_run_file_names(run_id)))
+        .order_by(BankTransaction.transaction_date, BankTransaction.transaction_id)
     )
     return list(session.execute(stmt).scalars())
 

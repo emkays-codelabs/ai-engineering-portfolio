@@ -35,7 +35,7 @@ Tests: 27 designed (`docs/LLD.md` §15); 45 repository tests executed and passin
 
 ## Scope change (ADR-10, 06 December 2026)
 
-Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Phase 11 is done; Phases 12–13 have not started.
+Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Phases 11 and 12 are done; Phase 13 has not started.
 
 ## Items not closed (carried forward)
 
@@ -367,27 +367,73 @@ Result (12 Dec 2026): `uv run python -m pytest tests -q` -> 273 passed; `tests/i
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P12-01 | Verify Node; create `frontend/` (Vite, React, TypeScript, Tailwind); record versions | Not started | |
-| P12-02 | Design tokens and approved text-safe colours | Not started | D-08 |
-| P12-03 | Assets copied from `assets/branding/` at build time | Not started | No second master |
-| P12-04 | Layout: sidebar, top bar, responsive | Not started | |
-| P12-05 | Reusable components | Not started | Spec section 8 |
-| P12-06 | Typed API client | Not started | |
-| P12-07 | Screens: dashboard, audit runs, documents, reconciliation | Not started | |
-| P12-08 | Screens: anomalies, tax intelligence, audit findings, human review, reports | Not started | |
-| P12-09 | Frontend tests: build, type check, lint, components, axe, no money computed in UI | Not started | T-31..T-34 |
+| P12-01 | Verify Node; create `frontend/` (Vite, React, TypeScript, Tailwind); record versions | Done | |
+| P12-02 | Design tokens and approved text-safe colours | Done | D-08 |
+| P12-03 | Assets copied from `assets/branding/` at build time | Done | No second master |
+| P12-04 | Layout: sidebar, top bar, responsive | Done | |
+| P12-05 | Reusable components | Done | Spec section 8 |
+| P12-06 | Typed API client | Done | |
+| P12-07 | Screens: dashboard, audit runs, documents, reconciliation | Done | |
+| P12-08 | Screens: anomalies, tax intelligence, audit findings, human review, reports | Done | |
+| P12-09 | Frontend tests: build, type check, lint, components, axe, no money computed in UI | Done | T-31..T-34 |
+
+Result (12 Dec 2026): `npm run check` (type check, ESLint, Vitest, build) passed; 56 Vitest tests in 3 files (API contract against the OpenAPI snapshot, no money arithmetic, screen states, review decision flow, axe). Backend snapshot test and the full pytest suite pass. A live `ledgerlens serve` run with the supplied PDFs gave 12 transactions and 8 findings and stopped at `WAITING_FOR_REVIEW`. A test found a real bug (Modal stole focus on every keystroke); fixed. Landing wording that drifted (sign in, prototype, demo) corrected.
+
+### Items not closed (Phase 12)
+
+| Item | Description |
+|---|---|
+| TypeScript pinned to ^6 | `typescript-eslint` does not support TypeScript 7; install needs `--legacy-peer-deps` for the peer range |
+| No run-events endpoint | The workflow progress view was removed; Audit Runs shows status and counts |
+| No invoice-position endpoint | The invoice tab of Reconciliation was removed |
+| Vector logo (F-05) | Not supplied; PNG logos from `assets/branding/` are used |
+| Anomalies, Audit Findings | Only type-checked and build-tested, no component test of their own |
+| Bundle size | One chunk over 500 kB; no code splitting |
 
 ## Phase 13 — Integration & Testing
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P13-01 | End-to-end journey with Playwright | Not started | T-35 |
-| P13-02 | Oracle asserted through the UI and API | Not started | |
-| P13-03 | Full test suite run; record every result | Not started | |
-| P13-04 | Security checklist | Not started | T-36 |
-| P13-05 | `pip-audit` and `npm audit` | Not started | |
-| P13-06 | Docker Compose for API and built frontend; clean-checkout run | Not started | T-37 |
-| P13-07 | Documentation consistency check of all docs against the as-built code; requirements check; portfolio sync | Not started | Final task; ADR-11; see PLAN §16 |
-| P13-08 | Final report; update `MEMORY.md`, README | Not started | |
+| P13-01 | End-to-end journey with Playwright | Done | T-35 |
+| P13-02 | Oracle asserted through the UI and API | Done | |
+| P13-03 | Full test suite run; record every result | Done | |
+| P13-04 | Security checklist | Done | T-36 |
+| P13-05 | `pip-audit` and `npm audit` | Done | |
+| P13-06 | Docker Compose for API and built frontend; clean-checkout run | Done | T-37 |
+| P13-07 | Documentation consistency check of all docs against the as-built code; requirements check; portfolio sync | Done | Final task; ADR-11; see PLAN §16 |
+| P13-08 | Final report; update `MEMORY.md`, README | Done | |
+
+Results (12 Dec 2026):
+- T-35: `tests/integration/test_browser_journey.py` runs Playwright (Chromium) against a built web app and a real API on the test database: reviewer name, upload of the supplied PDFs, 8 findings, tax page `₹1,000.00`, 8 approvals, continue, completed, CSV and PDF downloads. A second test, `test_e2e_server.py`, runs the same journey over real HTTP without a browser. Both went red when `TAX_TOLERANCE_INR=2000` removed a finding.
+- T-36: `tests/integration/test_security.py` (7 checks: no secret-looking values in tracked files, `.env` and keys ignored, all published ports on 127.0.0.1, loopback API defaults, no payment surface, generic 500 body, upload names confined). `pip-audit` on the exported lock: 4 findings, all `orjson 3.13.0` (PYSEC-2026-4403 to 4406), a transitive dependency of LangGraph and LangChain with no fixed version published. `npm audit`: 0 vulnerabilities.
+- T-37: `docker compose up -d --build` built and started PostgreSQL, the one-shot migration, the API (port 8001) and the web app (port 8080); the full demo (upload, 8 findings, tax 1000.00, 8 decisions, resume, completed, CSV and PDF) ran through the containers. Clean-checkout run: see the entry below.
+- Suites: `uv run python -m pytest tests -q` and `npm run check` (75 Vitest tests); see the final report for the last counts.
+
+### Items not closed (Phase 13 and the whole project)
+
+| Item | Description |
+|---|---|
+| EURI verification | Chat, vision and PDF capabilities are unverified and need your API key and a controlled test; the adapter refuses and templates are used (ADR-14) |
+| Vector logo (F-05) | Not supplied by the owner; PNG logos from `assets/branding/` are used |
+| orjson advisories | PYSEC-2026-4403..4406 on orjson 3.13.0; no fixed release exists; transitive via LangGraph; re-audit when one appears |
+| Engine is global | Reconciliation, SENTRIX and TAXORA match over all records in the database; API reads are scoped per run but a run uploaded next to different data can raise findings about the other data |
+| Scoping by file name | Records carry `source_file`, not a document id; two different files with the same name would be confused |
+| Resume race (multi-process) | Guarded in-process only; several API processes would need a database claim |
+| Transient resume fault | Any exception in a background resume marks the run `FAILED` (terminal) |
+| Run left RUNNING after a crash | No startup sweep |
+| Extraction-failure review in the UI | The review queue and screens do not offer CORRECT or ABORT; use the CLI |
+| REQUEST_MORE_EVIDENCE on a finding | Returns it to OPEN, where it is not decidable again in the queue |
+| No run-events or invoice-position endpoint | Progress view and invoice tab were removed from the UI |
+| LLM on GET | `GET /findings` and `POST /reports` call the LLM per finding when `LLM_ENABLED=true` (validated, template fallback), uncached |
+| Upload hardening | Size cap applies after the body is spooled; Windows device names (`CON.pdf`) are not blocked; `application/x-pdf` refused |
+| Reference data | Without `REFERENCE_FILE` there is no booked tax and TAX_MISMATCH cannot appear; `/settings` does not say so (compose sets it) |
+| Error mapping | Handlers map every `ValueError` to 409 and `LookupError` to 404 |
+| Modal focus trap | Dialogs do not trap or restore focus; the bell menu lacks `aria-expanded` |
+| TypeScript 6 and `legacy-peer-deps` | typescript-eslint does not support TypeScript 7 |
+| Authentication | None by design (ADR-10); roles and two-person approval are future scope |
+| Bundle size | One JavaScript chunk over 500 kB |
+| Calibration | Numeric defaults (tolerances, windows, thresholds) are uncalibrated |
+| CLAUDE.md drift | It says "Phases 00-10"; `PLAN.md` has 14 phases (00-13). Owner-managed, not edited |
+| D-09 | LLD Appendix A source_file defaults: owner decision still open |
 
 - Docs-sync pass after Phase 06 (12 Dec 2026): ADR-12 added; README, MEMORY, Project_Tree, LLD section 15, System_Design and Final_Tech_Stack aligned with Phases 00-06; 170 tests passed, ruff clean. Not closed: HLD/System_Design implementation-status notes land with Phase 07.

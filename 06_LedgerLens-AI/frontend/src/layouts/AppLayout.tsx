@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useAuth } from "../app/Auth";
 import { Toaster } from "../components/ui/Toaster";
 import { ScrollControls } from "../components/ScrollControls";
-import { useDemo } from "../app/DemoState";
+import { useData } from "../app/LiveData";
 
 export const nav = [
   { to: "/overview", label: "Dashboard", icon: LayoutDashboard },
@@ -27,8 +27,8 @@ const groups: { title: string; items: string[] }[] = [
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { exceptions } = useDemo();
-  const pending = exceptions.filter((e) => e.review === "PENDING").length;
+  const { reviewItems } = useData();
+  const pending = reviewItems.length;
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-white">
       <div className="border-b border-line bg-gradient-to-b from-teal/10 to-transparent px-5 py-4">
@@ -74,8 +74,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </div>
       <div className="m-3 rounded-xl border border-line bg-gradient-to-br from-teal/10 to-white p-3 text-xs text-ink-2">
-        <p className="flex items-center gap-1.5 font-semibold text-navy"><span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />Demo workspace</p>
-        <p className="mt-1">Synthetic data. No payments are ever made.</p>
+        <p className="flex items-center gap-1.5 font-semibold text-navy"><span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />Local workspace</p>
+        <p className="mt-1">No payments are ever made.</p>
         <p className="mt-2 border-t border-line pt-2 font-medium text-navy">By Saffronyx.in</p>
       </div>
     </nav>
@@ -86,11 +86,11 @@ export function AppLayout() {
   const [open, setOpen] = useState(false);
   const [bell, setBell] = useState(false);
   const { pathname } = useLocation();
-  const { exceptions } = useDemo();
+  const { reviewItems, phase, error, refresh } = useData();
   const current = nav.find((n) => pathname.startsWith(n.to));
   const { user, signOut } = useAuth();
   const go = useNavigate();
-  const pending = exceptions.filter((e) => e.review === "PENDING").length;
+  const pending = reviewItems.length;
 
   return (
     <div className="paper-dots min-h-full">
@@ -113,9 +113,9 @@ export function AppLayout() {
               <span>LedgerLens</span><ChevronRight size={14} aria-hidden />
               <span className="font-medium text-navy">{current?.label ?? "Dashboard"}</span>
             </nav>
-            <span className="ml-2 hidden items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-ink-2 sm:inline-flex">Workspace: Northwind Learning Labs (synthetic)</span>
+            <span className="ml-2 hidden items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-ink-2 sm:inline-flex">Data: live from the local API</span>
             <div className="ml-auto flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-warn"><FlaskConical size={13} aria-hidden />DEMO DATA</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-teal/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-teal-text"><FlaskConical size={13} aria-hidden />LIVE API</span>
               <div className="relative">
                 <button className="relative rounded p-2 hover:bg-surface-2" aria-label={`Notifications, ${pending} pending reviews`} onClick={() => setBell((b) => !b)}>
                   <Bell size={18} />
@@ -124,7 +124,7 @@ export function AppLayout() {
                 {bell && (
                   <div className="absolute right-0 mt-2 w-72 rounded-xl border border-line bg-white p-3 text-sm shadow-lg">
                     <p className="font-medium text-navy">Notifications</p>
-                    <p className="mt-1 text-ink-2">{pending} exceptions wait for review (demo).</p>
+                    <p className="mt-1 text-ink-2">{pending} items wait for a human decision.</p>
                     <NavLink to="/human-review" onClick={() => setBell(false)} className="mt-2 inline-flex items-center gap-1 text-teal-text hover:underline"><FileSearch size={14} />Open human review</NavLink>
                   </div>
                 )}
@@ -133,15 +133,23 @@ export function AppLayout() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal/20 text-xs font-semibold text-teal-text">{(user ?? "DU").slice(0, 2).toUpperCase()}</span>
                 <span className="hidden text-sm text-navy sm:inline">{user}</span>
               </div>
-              <button className="rounded p-2 text-ink-2 hover:bg-surface-2" aria-label="Sign out" title="Sign out" onClick={() => { signOut(); go("/"); }}><LogOut size={18} /></button>
+              <button className="rounded p-2 text-ink-2 hover:bg-surface-2" aria-label="Change reviewer" title="Change reviewer" onClick={() => { signOut(); go("/"); }}><LogOut size={18} /></button>
             </div>
           </div>
         </header>
         <main id="main" className="mx-auto max-w-[1400px] px-4 py-8 lg:px-10">
-          <Outlet />
+          {phase === "loading" && <p role="status" className="py-16 text-center text-ink-2">Loading from the API…</p>}
+          {phase === "error" && (
+            <div role="alert" className="mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50 p-6 text-center text-bad">
+              <p className="font-semibold">The API could not be reached or returned an error.</p>
+              <p className="mt-1 text-sm">{error}</p>
+              <button className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium" onClick={() => void refresh()}>Try again</button>
+            </div>
+          )}
+          {phase === "ready" && <Outlet />}
         </main>
         <footer className="border-t border-line px-4 py-4 text-xs text-ink-2 lg:px-8">
-          LedgerLens AI — Autonomous Financial Intelligence &amp; Audit Platform · By Saffronyx.in · Prototype with synthetic demo data; no financial record is read or changed.
+          LedgerLens AI — Autonomous Financial Intelligence &amp; Audit Platform · By Saffronyx.in · Findings are evidence-backed; a person approves what matters; no payment is ever initiated.
         </footer>
       </div>
       <Toaster />

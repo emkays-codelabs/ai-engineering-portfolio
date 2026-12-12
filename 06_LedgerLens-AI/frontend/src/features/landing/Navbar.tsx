@@ -26,7 +26,7 @@ export function Navbar() {
     sync();
     return () => { io.disconnect(); window.removeEventListener("scroll", sync); };
   }, []);
-  const cta = user ? { to: "/overview", text: "Dashboard" } : { to: "/login", text: "Sign In" };
+  const cta = user ? { to: "/overview", text: "Dashboard" } : { to: "/login", text: "Open app" };
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6">

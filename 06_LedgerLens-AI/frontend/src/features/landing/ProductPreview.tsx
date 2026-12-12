@@ -6,7 +6,7 @@ import { label } from "../../lib/format";
 
 const side = [LayoutDashboard, PlayCircle, FileText, Scale, ScanSearch, Receipt, ShieldAlert, UserCheck, BarChart3];
 
-// A static rendering of the real prototype dashboard, built from the same mock data.
+// A static illustration built from the supplied synthetic dataset (src/data); the app screens read the API.
 export function ProductPreview() {
   const n = (f: (t: (typeof transactions)[number]) => boolean) => transactions.filter(f).length;
   const kpis = [["Transactions", transactions.length], ["Matched", n((t) => t.invoiceId !== null)], ["Unmatched", n((t) => t.status === "UNMATCHED")], ["Open exceptions", exceptions.length]];
@@ -19,14 +19,14 @@ export function ProductPreview() {
     <section id="preview" className="mx-auto max-w-6xl scroll-mt-40 px-4 py-24">
       <Reveal>
         <p className="text-sm font-semibold uppercase tracking-widest text-teal-text">Platform Preview</p>
-        <h2 className="mt-2 max-w-3xl font-display text-4xl font-semibold text-navy sm:text-5xl">The prototype dashboard, as it runs today.</h2>
-        <p className="mt-3 max-w-2xl text-lg text-ink-2">Built from the same synthetic data as the app. Sign in to open it.</p>
+        <h2 className="mt-2 max-w-3xl font-display text-4xl font-semibold text-navy sm:text-5xl">The dashboard, at a glance.</h2>
+        <p className="mt-3 max-w-2xl text-lg text-ink-2">A static illustration built from the supplied synthetic dataset. The app screens show the figures of the run you select.</p>
       </Reveal>
       <Reveal className="mt-12">
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_40px_80px_-40px_rgba(18,59,99,0.5)]" aria-label="Dashboard preview">
           <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-300" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><span className="h-2.5 w-2.5 rounded-full bg-green-300" />
-            <span className="ml-3 rounded-md bg-white px-3 py-0.5 font-mono text-[11px] text-ink-2">ledgerlens · overview · DEMO DATA</span>
+            <span className="ml-3 rounded-md bg-white px-3 py-0.5 font-mono text-[11px] text-ink-2">ledgerlens · overview · static sample</span>
           </div>
           <div className="grid grid-cols-[52px_1fr] bg-bg">
             <div className="flex flex-col items-center gap-3 border-r border-line bg-white py-4">{side.map((Ic, i) => <span key={i} className={`rounded-lg p-2 ${i === 0 ? "bg-teal/15 text-teal-text" : "text-ink-2"}`}><Ic size={16} aria-hidden /></span>)}</div>

@@ -28,7 +28,7 @@ export function Landing() {
     if (window.location.hash) history.replaceState(null, "", window.location.pathname);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
-  const cta = user ? { to: "/overview", text: "Open dashboard" } : { to: "/login", text: "Sign in to the demo" };
+  const cta = user ? { to: "/overview", text: "Open dashboard" } : { to: "/login", text: "Open the app" };
   return (
     <div id="top" className="paper min-h-full text-ink">
       <Navbar />
@@ -39,7 +39,7 @@ export function Landing() {
         </div>
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-5 sm:px-6 lg:grid-cols-[1fr_1.05fr]" style={{ paddingTop: "clamp(1rem, 5vh, 4rem)" }}>
           <div>
-            <p className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-teal/40 bg-white px-3 py-1 text-xs font-semibold text-teal-text"><span className="h-1.5 w-1.5 rounded-full bg-teal" />Synthetic demo data · prototype</p>
+            <p className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-teal/40 bg-white px-3 py-1 text-xs font-semibold text-teal-text"><span className="h-1.5 w-1.5 rounded-full bg-teal" />Synthetic dataset · runs locally, no login</p>
             <h1 className="rise font-display font-semibold leading-[1.04] text-navy" style={{ ["--d" as string]: 1, fontSize: "clamp(2.1rem, 2.4vw + 3.6vh, 4.25rem)" }}>Financial clarity. Intelligent audits. <span className="text-teal-text">Complete control.</span></h1>
             <p className="rise max-w-xl text-lg text-ink-2" style={{ marginTop: "clamp(0.75rem, 2.5vh, 1.5rem)", ["--d" as string]: 2 }}>Turn financial documents into audit-ready intelligence. Reconcile transactions, detect discrepancies and investigate exceptions through deterministic financial controls and evidence-backed AI.</p>
             <div className="rise flex flex-wrap gap-3" style={{ ["--d" as string]: 3, marginTop: "clamp(1rem, 3.5vh, 2rem)" }}>

@@ -55,7 +55,7 @@ def run_summary(session: Session, run_id: uuid.UUID) -> dict[str, Any] | None:
     return {
         **run_view(run),
         "counts": {
-            "transactions": len(txn_repo.list_transactions(session)),
+            "transactions": len(txn_repo.list_transactions_for_run(session, run_id)),
             "matched": sum(1 for m in matches if m.match_type not in {"UNMATCHED", "NON_INVOICE"}),
             "unmatched": sum(1 for m in matches if m.match_type == "UNMATCHED"),
             "findings": len(findings),
@@ -97,7 +97,7 @@ def transactions_view(session: Session, run_id: uuid.UUID) -> list[dict[str, Any
     for m in match_repo.latest_matches(session, run_id):
         matches.setdefault(m.transaction_id, []).append(m)
     rows = []
-    for t in txn_repo.list_transactions(session):
+    for t in txn_repo.list_transactions_for_run(session, run_id):
         ms = matches.get(t.transaction_id, [])
         rows.append(
             {
@@ -127,14 +127,16 @@ def transactions_view(session: Session, run_id: uuid.UUID) -> list[dict[str, Any
     return rows
 
 
-def tax_view(session: Session, tolerance: Decimal) -> list[dict[str, Any]]:
-    invoices = [to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session)]
+def tax_view(session: Session, run_id: uuid.UUID, tolerance: Decimal) -> list[dict[str, Any]]:
+    invoices = [to_invoice(i, v) for i, v in invoice_repo.list_invoices_for_run(session, run_id)]
+    ids = {i.invoice_id for i in invoices}
     entries = [
         AccountingEntry(
             entry_key=e.source_record_key, invoice_id=e.invoice_id, vendor_name=e.vendor_name,
             booked_total=e.booked_total, booked_tax=e.booked_tax, entry_date=e.entry_date,
         )
         for e in invoice_repo.list_accounting_entries(session)
+        if e.invoice_id in ids
     ]  # fmt: skip
     return [
         {

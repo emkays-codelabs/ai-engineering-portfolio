@@ -51,3 +51,7 @@ Desktop.ini
 backups/
 node_modules/
 *.tsbuildinfo
+
+# --- Playwright output ---
+frontend/test-results/
+frontend/playwright-report/

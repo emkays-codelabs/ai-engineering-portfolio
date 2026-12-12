@@ -21,6 +21,7 @@
 | LLM provider | Euron EURI API | Decided; **API details UNVERIFIED** (section 5) |
 | LLM client | OpenAI Python SDK behind our own `LLMClient` interface | Decided, subject to compatibility tests |
 | Interface | CLI-first MVP (Typer) | Decided |
+| Browser tests | Playwright (Chromium) driven from pytest; Vitest, Testing Library and axe for components (Phase 12-13) | Decided, built |
 | HTTP API | FastAPI under `/api/v1` with uvicorn, python-multipart; httpx for tests (ADR-10, Phase 11, built) | Decided, built |
 | PDF extraction | PyMuPDF primary, pdfplumber fallback | Decided |
 | Scanned-page understanding | EURI Vision, only when required | Conditional, disabled by default |

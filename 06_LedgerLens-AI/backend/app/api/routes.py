@@ -276,9 +276,9 @@ def transactions(run_id: str, state: State) -> list[dict]:
     "/runs/{run_id}/tax-differences", response_model=list[TaxView], responses=ERRORS, tags=["data"]
 )
 def tax_differences(run_id: str, state: State) -> list[dict]:
-    _require_run(state, run_id)
+    rid = _require_run(state, run_id)
     with session_scope(state.ctx.engine) as s:
-        return queries.tax_view(s, state.settings.tax_tolerance_inr)
+        return queries.tax_view(s, rid, state.settings.tax_tolerance_inr)
 
 
 @router.get(

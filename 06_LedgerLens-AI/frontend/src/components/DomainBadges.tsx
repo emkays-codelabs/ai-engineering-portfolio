@@ -8,7 +8,7 @@ export function TxnStatusBadge({ status }: { status: TxnStatus }) {
     PARTIAL: ["warning", "Partial payment"],
     UNMATCHED: ["danger", "Unmatched"],
     NON_INVOICE: ["neutral", "Non-invoice"],
-    REVIEW: ["warning", "Duplicate candidate"],
+    REVIEW: ["warning", "Candidate under review"],
   } as const;
   const [tone, text] = map[status];
   return <StatusBadge tone={tone}>{text}</StatusBadge>;
@@ -17,9 +17,9 @@ export function TxnStatusBadge({ status }: { status: TxnStatus }) {
 export function ReviewBadge({ status, simulated }: { status: ReviewStatus; simulated?: boolean }) {
   const map = {
     PENDING: ["neutral", "Pending review"],
-    APPROVED: ["success", "Approved (simulated)"],
-    REJECTED: ["danger", "Rejected (simulated)"],
-    INVESTIGATION_REQUESTED: ["info", "Investigation requested (simulated)"],
+    APPROVED: ["success", "Approved"],
+    REJECTED: ["danger", "Rejected"],
+    INVESTIGATION_REQUESTED: ["info", "Investigation requested"],
   } as const;
   const [tone, text] = map[status];
   return <StatusBadge tone={tone}>{simulated === false ? label(status) : text}</StatusBadge>;

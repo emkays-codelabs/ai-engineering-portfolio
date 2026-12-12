@@ -23,7 +23,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-5 text-xs text-slate-400">
           <p>© 2026 Saffronyx.in · LedgerLens AI</p>
-          <p className="max-w-xl">Prototype with synthetic demo data, for education only. Not a production financial or tax system. No payment, refund or ledger change is ever made.</p>
+          <p className="max-w-xl">Built on a synthetic dataset, for education only. Not a production financial or tax system. No payment, refund or ledger change is ever made.</p>
         </div>
       </div>
     </footer>

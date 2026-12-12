@@ -1,10 +1,16 @@
 import type { Money } from "../types";
 
 // Display formatting only. Values arrive as decimal strings and are never added or compared here.
-const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function formatInr(value: Money): string {
-  return `₹${inr.format(Number(value))}`;
+// Grouped in the Indian style (12,34,567.00) by string handling, so no amount is rounded by a float.
+export function formatInr(value: Money | null | undefined): string {
+  const text = (value ?? "").trim();
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!m) return text === "" ? "-" : text;
+  const [, sign, whole, frac = ""] = m;
+  const head = whole.slice(0, -3);
+  const grouped = (head ? head.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," : "") + whole.slice(-3);
+  return `${sign}₹${grouped}.${(frac + "00").slice(0, 2)}`;
 }
 
 export function formatDate(iso: string): string {

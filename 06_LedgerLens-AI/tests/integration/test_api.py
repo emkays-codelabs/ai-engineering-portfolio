@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import uuid
 from pathlib import Path
 
 import pytest
@@ -297,3 +298,48 @@ def test_a_second_resume_while_one_is_in_flight_is_refused(api):
     state.resuming.clear()
     assert client.post(f"/api/v1/runs/{run_id}/resume").status_code == 202
     assert not state.resuming  # released once the background task ends
+
+
+def test_frontend_contract_snapshot_matches_the_live_api():
+    """frontend/tests/openapi.json is what the frontend contract test checks its client against.
+    If the API changes, regenerate it: uv run python tests/integration/openapi_snapshot.py"""
+    from openapi_snapshot import TARGET, current_spec
+
+    assert json.loads(TARGET.read_text(encoding="utf-8")) == json.loads(json.dumps(current_spec()))
+
+
+def test_reads_are_scoped_to_the_run_in_the_url(api, tmp_path):
+    """Two runs with different invoice files must not see each other's invoices or tax rows."""
+    from app.schemas.records import AccountingEntry
+
+    entry = AccountingEntry.model_validate(
+        {"entry_key": "ACC:INV-101:2026-04-02", "invoice_id": "INV-101", "vendor_name": "ACME OFFICE SYSTEMS",
+         "booked_total": "118000.00", "booked_tax": "18000.00", "entry_date": "2026-04-02"}
+    )  # fmt: skip
+    client = api(accounting_entries=[entry], vendor_master=())
+    stmt = statement_pdf(tmp_path / "s.pdf")
+    other = [{"seller": "ACME OFFICE SYSTEMS", "number": "INV-103", "date": "2026-04-03",
+              "taxable": "1000.00", "cgst": "90.00", "sgst": "90.00", "total": "1180.00"}]  # fmt: skip
+    a = post_run(client, stmt, invoice_pdf(tmp_path / "a.pdf")).json()["run_id"]
+    b = post_run(client, stmt, invoice_pdf(tmp_path / "b.pdf", invoices=other)).json()["run_id"]
+    assert a != b
+    tax_a = client.get(f"/api/v1/runs/{a}/tax-differences").json()
+    tax_b = client.get(f"/api/v1/runs/{b}/tax-differences").json()
+    assert [t["invoice_id"] for t in tax_a] == ["INV-101"]
+    assert tax_b == []
+    docs_a = {d["file_name"] for d in client.get(f"/api/v1/runs/{a}/documents").json()["documents"]}
+    docs_b = {d["file_name"] for d in client.get(f"/api/v1/runs/{b}/documents").json()["documents"]}
+    assert docs_a == {"s.pdf", "a.pdf"} and docs_b == {"s.pdf", "b.pdf"}
+    # the shared statement belongs to both runs; counts agree with the rows listed
+    for rid in (a, b):
+        rows = client.get(f"/api/v1/runs/{rid}/transactions").json()
+        assert rows and client.get(f"/api/v1/runs/{rid}").json()["counts"]["transactions"] == len(
+            rows
+        )
+    from app.database import session_scope
+    from app.repositories import invoices as invoice_repo
+
+    with session_scope(client.app.state.ledgerlens.ctx.engine) as s:
+        ids_a = {i.invoice_id for i, _ in invoice_repo.list_invoices_for_run(s, uuid.UUID(a))}
+        ids_b = {i.invoice_id for i, _ in invoice_repo.list_invoices_for_run(s, uuid.UUID(b))}
+    assert ids_a == {"INV-101", "INV-102"} and ids_b == {"INV-103"}

@@ -1,16 +1,37 @@
-# LedgerLens AI — frontend prototype (demo data only)
+# LedgerLens AI — frontend (Phase 12)
 
-React, Vite, TypeScript, Tailwind CSS, Lucide icons and Recharts. Light theme per `docs/FRONTEND_DESIGN_SPEC.md`. Works without a backend: every screen reads centralised mock data from `src/data/` and keeps review actions in local browser state. Nothing here reads or changes a financial record. The app is labelled **DEMO DATA**.
+React 19, Vite, TypeScript, Tailwind CSS, Lucide icons and Recharts. Light theme per `docs/FRONTEND_DESIGN_SPEC.md`. The app screens read the REST API (`docs/API_CONTRACT.md`); the landing page is static marketing content built from the supplied synthetic dataset (`src/data/`).
 
 ```powershell
+# terminal 1, from the project root
+uv run ledgerlens serve              # http://127.0.0.1:8000
+# terminal 2
 cd frontend
-npm install
-npm run dev        # http://127.0.0.1:5173
-npm run build      # type check + production build
+npm install --legacy-peer-deps       # see "Known limits" below
+npm run dev                          # http://127.0.0.1:5173
+npm run check                        # type check, lint, tests, build
 ```
 
-Data: the 12 bank transactions, 7 invoices and the 8 expected exceptions come from `material/` and `docs/LLD.md` section 14. `RUN-001` and `RUN-002` and the sample documents are invented demo history. Money is a decimal string everywhere; `src/lib/format.ts` only formats it. Logos are copied from `assets/branding/` (the source of truth).
+The API address defaults to `http://127.0.0.1:8000`; override it at build time with `VITE_API_URL` in `frontend/.env`.
 
-Routes: `/` landing page (sticky nav with active-section indicator, animated SVG hero, counting stats, six feature sections, six-agent ecosystem, scroll-revealed workflow, product preview from the mock data, trust section, final call to action and footer; the final call to action and footer are the only dark areas), `/login` demo sign-in (published demo credentials, no real authentication, session in `sessionStorage`), `/overview` and the other screens behind the demo sign-in. Light theme only; display type is Fraunces, UI type Inter, identifiers JetBrains Mono.
+## Rules the code follows
 
-Replace `src/data/` and `src/app/DemoState.tsx` with the typed API client in Phase 11/12. No tests exist yet (Phase 12 task P12-09).
+- **Server values only.** Money is a decimal string from the API. `src/lib/format.ts` formats it for display; no screen adds, compares or parses it. `tests/no-money-math.test.ts` scans the sources for arithmetic on money.
+- **Only real endpoints.** `src/api/client.ts` is the single place that calls the API. `tests/contract.test.ts` calls every client function and checks method and path against `tests/openapi.json`, a snapshot of the backend's OpenAPI document. A backend test (`test_frontend_contract_snapshot_matches_the_live_api`) fails when the API changes without the snapshot: regenerate with `uv run python tests/integration/openapi_snapshot.py`.
+- **No login (ADR-10).** The first screen asks for a reviewer name, kept in `sessionStorage` and sent with each decision. It proves nothing about who is typing.
+- **A person decides.** Human Review sends `APPROVE`, `REJECT` or `REQUEST_MORE_EVIDENCE` to `POST /runs/{id}/review-decisions`; the server records it append-only. LLM text is shown only when the server marks it `LLM`, in a box labelled generated and unverified.
+
+## Screens
+
+Landing (`/`), reviewer name (`/login`), Dashboard, Audit Runs (upload two PDFs, run, continue after review), Documents, Reconciliation, Anomalies, Tax Intelligence, Audit Findings, Human Review, Reports (generate and download CSV and PDF), Settings (read-only thresholds).
+
+## Tests
+
+`npm run test` runs 75 Vitest tests: contract, mapping, no money arithmetic, empty and data states per screen, the review decision flow (typed reviewer, blank reviewer blocked, server error shown) and axe checks (no serious violations). The browser journey (`e2e/journey.spec.ts`, Playwright) is driven by `tests/integration/test_browser_journey.py`, which starts the API and a build of this app; run `npx playwright install chromium` once.
+
+## Known limits
+
+- `typescript-eslint` does not support TypeScript 7, so TypeScript is pinned to `^6` and `npm install` needs `--legacy-peer-deps` for the peer range.
+- The API has no run-events endpoint, so the old workflow-progress view was removed; Audit Runs shows status and counts.
+- The Reconciliation screen no longer has an invoice-position tab: the API exposes transactions, matches and tax differences, not invoice totals.
+- Logos are copied from `assets/branding/`; the vector logo (F-05) has not been supplied.

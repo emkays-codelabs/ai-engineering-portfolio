@@ -1,7 +1,7 @@
-# LedgerLens AI — local infrastructure (PostgreSQL and the demo frontend).
+# LedgerLens AI — local infrastructure: PostgreSQL, the REST API and the web app.
 # Image tag pinned to 17.12 (D-02, approved 07 Dec 2026); the smoke test passed on postgres:17.
 # Credentials come from .env (copy .env.example). The password has no default on purpose.
-# Ports: frontend 8080 (3000 and 8000 are used by the cognidesk containers); the FastAPI backend port is undecided (Phase 11, not built yet).
+# Ports (all bound to 127.0.0.1): web 8080, API 8001 (host port; 3000 and 8000 are used by the cognidesk containers), PostgreSQL 5433.
 services:
   postgres:
     image: postgres:17.12
@@ -21,23 +21,14 @@ services:
       timeout: 3s
       retries: 10
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: ledgerlens-frontend
-    restart: always
-    ports:
-      - "127.0.0.1:${LEDGERLENS_WEB_PORT:-8080}:80"
-
-  # Backend image (Python 3.12, uv). Opt-in: `docker compose --profile backend run --rm backend db upgrade`.
-  # It runs the Typer CLI until Phase 11 adds the FastAPI app; then change `command`/ports (bind 127.0.0.1).
-  backend:
-    profiles: ["backend"]
+  # One-shot: Alembic migrations and the LangGraph checkpoint tables (both idempotent).
+  migrate:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: ledgerlens-backend
+    container_name: ledgerlens-migrate
+    command: ["db", "upgrade"]
+    restart: "no"
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +36,24 @@ services:
       # Inside the compose network Postgres is `postgres:5432`, not 127.0.0.1:5433.
       # The password is placed in the URL as-is: keep it URL-safe (no @ / : ? #).
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ledgerlens}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ledgerlens}
+
+  # The REST API (ADR-10). Inside the container it must listen on 0.0.0.0; the published port is
+  # bound to 127.0.0.1 only, so it is reachable from this computer and nowhere else.
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: ledgerlens-backend
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${LEDGERLENS_API_PORT:-8001}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ledgerlens}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ledgerlens}
+      REFERENCE_FILE: /app/backend/app/seed_data/reference.json
       LLM_ENABLED: ${LLM_ENABLED:-false}
       EURI_VISION_ENABLED: ${EURI_VISION_ENABLED:-false}
       EURI_API_KEY: ${EURI_API_KEY:-}
@@ -52,6 +61,25 @@ services:
     volumes:
       - ./data:/app/data
       - ./reports:/app/reports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # The built web app, served by nginx. It calls the API from the browser at the published API port.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://127.0.0.1:${LEDGERLENS_API_PORT:-8001}
+    container_name: ledgerlens-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${LEDGERLENS_WEB_PORT:-8080}:80"
 
 volumes:
   ledgerlens_pgdata:

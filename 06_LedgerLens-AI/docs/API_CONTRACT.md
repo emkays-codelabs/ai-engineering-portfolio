@@ -35,6 +35,8 @@ Base path `/api/v1`; liveness at `/health`. OpenAPI is served at `/openapi.json`
 | `GET /api/v1/runs/{id}/reports`, `POST …/reports` | list; generate `{formats: ["csv","pdf"]}` |
 | `GET /api/v1/reports/{artifact_id}/download` | file download; the stored path must lie inside the reports folder, otherwise `404` |
 
+**Scope of reads.** `documents`, `transactions` and `tax-differences` return the rows loaded from the documents attached to the run in the URL, matched by the file name each record carries as its source. Two limits are recorded, not hidden: (1) reconciliation, anomaly and tax analysis still run over every record in the database, so a run uploaded next to different data can raise findings about the other data; (2) two different files with the same name would be taken for each other. Both are harmless for the supplied dataset and are listed in `TASK_TRACKER.md`.
+
 Only a stored human decision closes a finding; the API never resolves one itself. No endpoint moves money.
 
 Tests: `tests/integration/test_api.py` (T-28 OpenAPI and money strings, T-29 upload rejection, T-30 full run and review).

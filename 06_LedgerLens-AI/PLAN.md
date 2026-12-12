@@ -164,6 +164,8 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 15. Phase 12 — Frontend
 
+**Status: complete on 12 December 2026** (see `TASK_TRACKER.md`).
+
 **Goal:** the React application on the light-theme design specification.
 
 **Scope:** verify the Node version; `frontend/` with Vite, React, TypeScript and Tailwind (versions pinned and recorded); design tokens and the approved text-safe colours from `docs/FRONTEND_DESIGN_SPEC.md`; assets copied from `assets/branding/` at build time (no second master); layout (sidebar, top bar, responsive); reusable components (KPI card, table, status badge, severity indicator, amount display, timeline, evidence panel, confirmation dialog, empty, loading and error states); the screens of the spec section 7 (dashboard, audit runs, documents, reconciliation, anomalies, tax intelligence, audit findings, human review, reports) calling the API; typed API client. The UI displays server values only; an LLM suggestion is labelled unverified; review actions use a confirmation dialog.
@@ -171,6 +173,8 @@ If the owner wants these moved, record it as an ADR first.
 **Acceptance:** T-31 (build, type check and lint pass), T-32 (component tests: each screen renders its loading, empty, error and data states), T-33 (no screen computes or changes a monetary value; amounts equal the API strings), T-34 (axe finds no serious violations; keyboard navigation works).
 
 ## 16. Phase 13 — Integration and testing
+
+**Status: complete on 12 December 2026** (see `TASK_TRACKER.md`; the clean-checkout result is recorded there).
 
 **Goal:** prove the whole product.
 

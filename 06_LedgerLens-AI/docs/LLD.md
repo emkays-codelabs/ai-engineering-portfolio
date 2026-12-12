@@ -1011,7 +1011,7 @@ Assignment minimum is eight tests including edge cases and a malformed input. Th
 | T-24 | `integration/test_oracle.py` | T-25 | `unit/test_docuvision.py`; `integration/test_graph.py` (repair, human review, correction) |
 | T-26 | `integration/test_dependency_smoke.py` | T-27 | `integration/test_auditra.py` |
 
-The LLD's separate "Status" sentence above lists earlier partial runs; this table is the current record. T-28 to T-30 (API) were executed in Phase 11 (`tests/integration/test_api.py`, 12 tests passed). T-31 to T-37 (frontend, end-to-end, security, Docker) belong to Phases 12-13 and are **not yet run**. The endpoint list is in `docs/API_CONTRACT.md`.
+The LLD's separate "Status" sentence above lists earlier partial runs; this table is the current record. T-28 to T-30 (API) were executed in Phase 11 (`tests/integration/test_api.py`, 12 tests passed). T-31 to T-34 (frontend build, type check, lint, component states, axe, no money computed) were executed in Phase 12 (`npm run check`, 56 tests passed). T-35 (Playwright browser journey and an HTTP journey, both on the oracle), T-36 (`test_security.py`, `pip-audit`, `npm audit`) and T-37 (`docker compose up -d --build` with the full demo through the containers) were executed in Phase 13; results and the open items are in `TASK_TRACKER.md`. The endpoint list is in `docs/API_CONTRACT.md`.
 
 Assertions check computed outcomes and source traceability, never LLM-generated prose.
 

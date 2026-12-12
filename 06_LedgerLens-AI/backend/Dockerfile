@@ -1,5 +1,5 @@
 # LedgerLens AI backend image (Python 3.12, uv). Build context is the repository root.
-# Until Phase 11 adds the FastAPI app, the image runs the Typer CLI (`ledgerlens`).
+# The image runs the `ledgerlens` CLI; compose starts `serve` (the REST API) and `db upgrade`.
 FROM python:3.12-slim AS base
 ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -26,3 +26,4 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 ENTRYPOINT ["ledgerlens"]
 CMD ["--help"]
+EXPOSE 8000

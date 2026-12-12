@@ -1,28 +1,25 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
-// DEMO ONLY. There is no real authentication in this release (ADR-10): the credentials below are
-// published on the sign-in page, nothing is sent anywhere, and the session lives in sessionStorage.
-export const DEMO_USER = "demo.reviewer";
-export const DEMO_PASSWORD = "ledgerlens-demo";
-const KEY = "ledgerlens-demo-session";
+// There is no login system in this release (ADR-10). The reviewer name is recorded text kept in
+// sessionStorage and sent with each decision; it proves nothing about who is typing.
+const KEY = "ledgerlens-reviewer";
 
 interface AuthState {
   user: string | null;
-  signIn: (username: string, password: string) => boolean;
+  signIn: (name: string) => boolean;
   signOut: () => void;
 }
 const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<string | null>(() => sessionStorage.getItem(KEY));
-  const signIn = useCallback((username: string, password: string) => {
-    if (username.trim() === DEMO_USER && password === DEMO_PASSWORD) {
-      sessionStorage.setItem(KEY, username.trim());
-      setUser(username.trim());
-      return true;
-    }
-    return false;
+  const signIn = useCallback((name: string) => {
+    const n = name.trim();
+    if (!n) return false;
+    sessionStorage.setItem(KEY, n);
+    setUser(n);
+    return true;
   }, []);
   const signOut = useCallback(() => {
     sessionStorage.removeItem(KEY);

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -9,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AccountingEntry, Invoice, Vendor
+from app.models import AccountingEntry, AuditRunDocument, Invoice, SourceDocument, Vendor
 from app.repositories._common import InsertResult, insert_idempotent
 
 
@@ -49,6 +50,26 @@ def list_invoices_with_vendor(session: Session) -> list[tuple[Invoice, str]]:
     stmt = (
         select(Invoice, Vendor.vendor_name)
         .join(Vendor, Vendor.vendor_id == Invoice.vendor_id)
+        .order_by(Invoice.invoice_id)
+    )
+    return [(inv, name) for inv, name in session.execute(stmt).all()]
+
+
+def list_invoices_for_run(session: Session, run_id: uuid.UUID) -> list[tuple[Invoice, str]]:
+    """Invoices loaded from the documents attached to this run."""
+    stmt = (
+        select(Invoice, Vendor.vendor_name)
+        .join(Vendor, Vendor.vendor_id == Invoice.vendor_id)
+        .where(
+            Invoice.source_file.in_(
+                select(SourceDocument.file_name)
+                .join(
+                    AuditRunDocument,
+                    AuditRunDocument.source_document_id == SourceDocument.source_document_id,
+                )
+                .where(AuditRunDocument.run_id == run_id)
+            )
+        )
         .order_by(Invoice.invoice_id)
     )
     return [(inv, name) for inv, name in session.execute(stmt).all()]
