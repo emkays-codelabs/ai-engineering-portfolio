@@ -44,7 +44,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | Provenance column defaults | `docs/LLD.md` Appendix A gives `invoices.source_file` and `bank_transactions.source_file` a default naming the seed PDFs. The repositories now reject rows without provenance, but the DDL default remains. Removing it is a schema change: **owner decision needed** (D-09) |
 | Alembic offline mode | `alembic upgrade --sql` is not supported; `env.py` has no autogenerate metadata (the baseline is verbatim DDL). Acceptable for now |
 | Compose database URL | The backend service puts the password in the URL as-is; it must be URL-safe |
-| Exception status changes | No repository changes an exception's status yet; that is Phase 07 (human decision) |
+| Exception status changes | Done in Phase 07: only a stored human decision closes a finding |
 
 ## Owner decisions pending
 
@@ -235,13 +235,27 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P07-01 | Finding classification and ranking | Not started | |
-| P07-02 | Evidence traceability: finding → transaction, invoice, file, page | Not started | |
-| P07-03 | Review decisions, append-only | Not started | Reviewer, decision, timestamp, comment |
-| P07-04 | No resolution without a recorded human decision | Not started | |
-| P07-05 | CSV report (Pandas) | Not started | |
-| P07-06 | PDF report (ReportLab) | Not started | |
-| P07-07 | `generate_audit_report`; templated narrative with the LLM off; tests | Not started | T-27 |
+| P07-01 | Finding classification and ranking | Done | `tools/evidence.py` `rank`: severity, then amount, then id |
+| P07-02 | Evidence traceability: finding → transaction, invoice, file, page | Done | `check_evidence` returns gaps (no sources, record missing, file or page missing); a gap forces the gate; reports print `source (file, page)` |
+| P07-03 | Review decisions, append-only | Done | `services/review.py` `submit_decision` validates before storing; trigger from migration 0002 unchanged |
+| P07-04 | No resolution without a recorded human decision | Done | only `apply_decision` closes a finding, from a stored decision, only from UNDER_REVIEW, under a row lock |
+| P07-05 | CSV report (Pandas) | Done | text cells only; formula-leading cells prefixed with `'` |
+| P07-06 | PDF report (ReportLab) | Done | `invariant=1` |
+| P07-07 | `generate_audit_report`; templated narrative with the LLM off; tests | Done | `tools/audit_report.py`; files named by content hash; `tests/integration/test_auditra.py` (15). T-27 |
+
+**Phase 07 review (12 Dec 2026, `code-reviewer` agent, static):** 12 findings, re-checked by me. Fixed: report files overwritten per run (now `audit_report_<sha12>.<fmt>`, never overwritten); a MATCH_CANDIDATE decision was stored before validation (now validated first: exists in the latest attempt, PENDING); ABORT was refused on an OPEN finding; the gate test could not fail for its stated reason (isolated, plus a gate-false case); evidence-gap branches untested (three gap tests); `reporting` imported an agent (ranking and evidence moved to `tools/evidence.py`); CSV formula injection; N+1 accounting-key query; ORM `session.get` in the service (repository getter); no row lock (`FOR UPDATE`); missing tests (second decision refused, rerun keeps RESOLVED, DECISION before STATUS_CHANGED). Not changed: finding 9 (a finding a later run does not re-detect is not in that run's report) is intended, see below.
+
+**Phase 07 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 185 passed (170 + 15); `uv run python -m ruff check .` clean. Mutations: CSV neutralisation removed -> red; match PENDING guard removed -> red; earlier guard and APPROVE-mapping mutations -> red. All restored (`cmp`).
+
+**Items not closed (Phase 07)**
+
+| Item | Description |
+|---|---|
+| Run membership | A report lists findings the run detected or re-confirmed (history rows with its run id). A finding not re-detected by a later run is absent from that run's report; fine for the single-period MVP |
+| Accounting-entry evidence | Accounting entries carry no file or page; they are checked for existence only |
+| Queue event | The queue step is stored as `STATUS_CHANGED` because the baseline CHECK has no `QUEUED_FOR_REVIEW`; a migration can add it later |
+| Gate not wired | `requires_gate` is computed; the interrupt that uses it arrives in Phase 08 |
+| Narrative | Templated only; the optional LLM rewording is Phase 09 |
 
 ## Phase 08 — NEXUS
 

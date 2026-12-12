@@ -58,8 +58,8 @@ LedgerLens AI/
 │       ├── tools/                       # the eight mandatory tools (no payment/refund tool)
 │       ├── schemas/                     # Pydantic models
 │       ├── repositories/                # SQLAlchemy; all SQL lives here
-│       ├── services/                    # audit-run, ingestion, review
-│       └── reporting/                   # CSV and PDF
+│       ├── services/                    # audit-run, ingestion, review (review.py exists, Phase 07)
+│       └── reporting/                   # exists (Phase 07): data.py, narrative.py, csv_report.py, pdf_report.py
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep
 └── tests/                           # conftest.py; 45 tests (Phase 00 and Phase 01)

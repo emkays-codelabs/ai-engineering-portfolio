@@ -291,6 +291,10 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-10 | Full-stack product: FastAPI API (Phase 11) and React frontend (Phase 12); CLI stays an optional utility |
 | ADR-11 | BRD and PRD frozen; HLD, LLD, System Design and Final Tech Stack are living documents |
 
+## Implementation status
+
+Phases 00-07 are built: persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports. NEXUS (graph), the LLM layer, the API and the frontend are not yet built.
+
 ## 11. Open items
 
 EURI API verification; calibration of numeric defaults. (T-26 is now a repository test and passed; the image tag is pinned to `postgres:17.12`.) Tracked in `Final_Tech_Stack.md` §5.5 and §8 and `LLD.md` §17.

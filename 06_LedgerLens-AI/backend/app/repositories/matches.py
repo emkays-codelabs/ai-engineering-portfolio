@@ -129,3 +129,28 @@ def latest_matches(session: Session, run_id: uuid.UUID) -> list[ReconciliationMa
         .order_by(ReconciliationMatch.transaction_id, ReconciliationMatch.match_id)
     )
     return list(session.execute(stmt).scalars())
+
+
+def set_review_status(session: Session, match_id: int, status: str) -> ReconciliationMatch:
+    """Record a human accept or reject of a PENDING match. A decided match is never rewritten."""
+    if status not in {"ACCEPTED", "REJECTED"}:
+        raise ValueError(f"invalid review status {status!r}")
+    match = session.get(ReconciliationMatch, match_id)
+    if match is None:
+        raise LookupError(f"match {match_id} not found")
+    if match.review_status != "PENDING":
+        raise ValueError(f"match {match_id} is {match.review_status}; only PENDING can be decided")
+    match.review_status = status
+    session.flush()
+    return match
+
+
+def get_latest_match(
+    session: Session, run_id: uuid.UUID, match_id: int
+) -> ReconciliationMatch | None:
+    """The match, only if it belongs to the run's latest attempt."""
+    return next((m for m in latest_matches(session, run_id) if m.match_id == match_id), None)
+
+
+def pending_matches(session: Session, run_id: uuid.UUID) -> list[ReconciliationMatch]:
+    return [m for m in latest_matches(session, run_id) if m.review_status == "PENDING"]
