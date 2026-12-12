@@ -97,7 +97,13 @@ def test_llm_counters_never_invent_tokens_or_count_refusals():
 def test_catalogue_status_rules():
     d = defs.BY_ID
     assert _build(d["llm.cost"], calc.count(5), None).status == NOT_AVAILABLE  # never computed
-    assert _build(d["qual.vendor_similarity"], None, None).status == PROPOSED
+    assert (
+        _build(d["qual.vendor_similarity"], None, None).status == NOT_AVAILABLE
+    )  # EVAL needs a result
+    planned = defs.Definition(
+        "x.y", "Planned", defs.QUALITY, defs.PROPOSED, "ratio", "f", "s", "later"
+    )
+    assert _build(planned, None, None).status == PROPOSED
     assert _build(d["run.total"], None, "collection failed").status == NOT_AVAILABLE
     assert _build(d["run.total"], calc.count(0), None).status == AVAILABLE  # a real zero stays zero
     assert {x.category for x in defs.CATALOGUE} <= set(defs.CATEGORIES)

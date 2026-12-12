@@ -24,7 +24,7 @@ follow-up actions, per-run exposure, and EURI model calls since server start.
 | Tool invocation counts, extraction method mix | not recorded by the workflow today |
 | Model cost | no verified EURI pricing; never estimated |
 | Model tokens | shown only if the gateway returns usage |
-| Vendor-similarity precision/recall | Part C evaluation harness (not built) |
+| Accuracy on real vendor data | only a synthetic, hand-labelled set exists; its F1 is shown as `qual.vendor_similarity` (kind EVAL) and labelled as such (ADR-18) |
 
 ## Interpretation limits
 - "Counted-match share" is a share of match rows, not a correctness score.

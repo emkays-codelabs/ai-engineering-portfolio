@@ -61,6 +61,15 @@ def _build(d: defs.Definition, c: Calc | None, failure: str | None) -> Metric:
                   c.denominator, c.breakdown, c.note or d.note, d.formula, d.source)  # fmt: skip
 
 
+def _similarity_report():
+    from decimal import Decimal  # noqa: PLC0415
+
+    from app.evaluation.datasets import VENDOR_NAMES  # noqa: PLC0415
+    from app.evaluation.harness import evaluate  # noqa: PLC0415
+
+    return evaluate(VENDOR_NAMES, Decimal("0.85"))
+
+
 def collect_metrics(
     session: Session,
     run_id: uuid.UUID | None = None,
@@ -96,6 +105,7 @@ def collect_metrics(
     elif run_id is None:
         failures[defs.EXPOSURE] = "select a run: exposure is computed per run"
     group(defs.LLM, lambda: calc.llm(llm_snapshot or STATS.snapshot()))
+    group(defs.QUALITY, lambda: calc.evaluation(_similarity_report()))
 
     metrics = tuple(_build(d, values.get(d.id), failures.get(d.category)) for d in defs.CATALOGUE)
     now = facts.now if facts else datetime.now().astimezone()

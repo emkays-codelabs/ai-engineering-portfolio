@@ -15,7 +15,7 @@ from decimal import Decimal
 from app.domain.idempotency import sha256_hex
 from app.domain.money import ZERO, sum_money, within
 from app.domain.normalization import normalize_name, normalize_reference, reference_key
-from app.domain.similarity import similarity, within_one_edit
+from app.domain.similarity import score, similarity, within_one_edit
 from app.schemas.enums import Direction, ExceptionType, MatchType, ReviewStatus, TxnCategory
 from app.schemas.findings import MatchDecision
 from app.schemas.records import BankTransaction, Invoice
@@ -26,6 +26,14 @@ COUNTED_MATCH_TYPES = frozenset(
 )
 
 WRONG_PAYEE_RATIONALE = "reference matches but the payee differs from the invoice vendor"
+
+
+def _similarity_note(payee: str, vendor_name: str, threshold: Decimal) -> str:
+    """Provenance of a fuzzy nomination: score, algorithm and confidence band (ADR-18)."""
+    s = score(payee, normalize_name(vendor_name), threshold)
+    return f"vendor-name similarity {s.value} by {s.algorithm}, {s.band} confidence"
+
+
 _FUZZY_CONFIDENCE = Decimal("0.70")
 _NON_INVOICE = {
     TxnCategory.CUSTOMER_RECEIPT,
@@ -321,7 +329,9 @@ def run_cascade(
                     txn.amount,
                     MatchType.FUZZY_CANDIDATE,
                     "0.70",
-                    "reference or vendor name is close to a single invoice",
+                    "reference or vendor name is close to a single invoice ("
+                    + _similarity_note(payee, near[0].vendor_name, params.fuzzy_min_similarity)
+                    + ")",
                     pending=True,
                     raises=ExceptionType.AMBIGUOUS_MATCH_CANDIDATE,
                 )

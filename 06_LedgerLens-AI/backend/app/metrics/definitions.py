@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 # kind: DB = computed from PostgreSQL; PROCESS = in-process counters since start;
 # UNAVAILABLE = needs data the system does not capture; PROPOSED = defined, built in a later part.
+EVAL = "EVAL"  # computed by the evaluation harness on a labelled synthetic set (ADR-18)
 DB, PROCESS, UNAVAILABLE, PROPOSED = "DB", "PROCESS", "UNAVAILABLE", "PROPOSED"
 
 WORKFLOW = "workflow"
@@ -390,13 +391,14 @@ CATALOGUE: tuple[Definition, ...] = (
     ),
     _d(
         "qual.vendor_similarity",
-        "Vendor-similarity precision and recall",
+        "Vendor-name similarity F1 (synthetic set)",
         QUALITY,
-        PROPOSED,
+        EVAL,
         "ratio",
-        "evaluation harness (Part C)",
-        "none",
-        "Not built yet.",
+        "F1 of precision and recall on a labelled synthetic set at the matching threshold",
+        "evaluation harness, dataset vendor-name-pairs",
+        "Measures the scorer on invented, hand-labelled pairs only, not real vendor data. "
+        "Precision, recall and the confusion matrix are in the breakdown.",
     ),
 )
 

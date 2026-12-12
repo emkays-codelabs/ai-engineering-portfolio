@@ -379,7 +379,7 @@ flowchart TD
 | 1b | Reference equals an invoice that is already fully covered by earlier payments | `REF_SURPLUS` (feeds overpayment and duplicate analysis) | 0.90 |
 | 2 | Reference equals an invoice; vendor consistent; amount below remaining balance (payments aggregate) | `PARTIAL_REF` | 0.95 |
 | 3 | No usable reference; payee is a vendor; an unsettled invoice of that vendor has equal amount within `DATE_WINDOW_DAYS` | `VENDOR_AMOUNT_WINDOW` (visible to reviewer, `review_status = PENDING`) | 0.80 |
-| 4 | Reference differs by one edit, or vendor-name similarity ≥ `FUZZY_MIN_SIMILARITY` with a single candidate, or the reference matches but the vendor differs | `FUZZY_CANDIDATE` (`review_status = PENDING`; raises `AMBIGUOUS_MATCH_CANDIDATE`) | ≤ 0.70 |
+| 4 | (similarity by RapidFuzz with score, algorithm and band in the rationale, ADR-18) Reference differs by one edit, or vendor-name similarity ≥ `FUZZY_MIN_SIMILARITY` with a single candidate, or the reference matches but the vendor differs | `FUZZY_CANDIDATE` (`review_status = PENDING`; raises `AMBIGUOUS_MATCH_CANDIDATE`) | ≤ 0.70 |
 | 5 | None of the above | `UNMATCHED` (raises `UNMATCHED_BANK_DEBIT`) | 1.00 (certainty of no match) |
 
 A payment larger than the remaining balance of a not-yet-covered invoice, and not a repeat, is recorded as `FUZZY_CANDIDATE` (`review_status = PENDING`) and raises `AMOUNT_MISMATCH` only: the reference identifies the invoice, so it does not also raise `AMBIGUOUS_MATCH_CANDIDATE`. That exception comes from stage 4 alone.
@@ -1380,3 +1380,8 @@ INSERT INTO accounting_entries (invoice_id, vendor_name, booked_total, booked_ta
 ### EURI chat adapter (ADR-16)
 
 `llm/euri.py::EuriLLMClient(transport)`: with no transport every method raises `CapabilityNotVerified`; with the OpenAI-SDK transport (`openai_transport`, built by `build_llm_client` only when `LLM_ENABLED` and a key exist) `explain` uses `euri-chat-smart`, `classify` `euri-chat-fast` and `rank_candidates` `euri-reasoning`. Replies are parsed into the strict `schemas/llm.py` types and checked by `llm/validation.py`. `extract_fields` (vision) always refuses. Tests: `tests/unit/test_euri_adapter.py`.
+
+### Similarity and evaluation (ADR-18, built 12 Dec 2026)
+
+`domain/similarity.py`: `similarity(a, b)` is `max(fuzz.ratio, fuzz.token_sort_ratio)` from RapidFuzz as a `Decimal` (3 places); `score(a, b, threshold)` adds `algorithm` and `band` (HIGH >= 0.95, MEDIUM >= threshold, LOW). `matching.py` stage 4 writes the score, algorithm and band into the FUZZY_CANDIDATE rationale; the candidate is still `pending` review. `evaluation/harness.py::evaluate(dataset, threshold)` returns a `Report` (confusion matrix, precision, recall, F1, per-scenario results, wrong cases, dataset and version, INSUFFICIENT_DATA below 30 cases or 10 per class). `evaluation/datasets.py` holds the synthetic `vendor-name-pairs` set (43 pairs). The result feeds metric `qual.vendor_similarity` (kind EVAL). Tests: `tests/unit/test_similarity_eval.py`; the oracle tests confirm the findings are unchanged.
+

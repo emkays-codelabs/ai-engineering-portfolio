@@ -733,3 +733,7 @@ The report service renders one `ReportData` into PDF (ReportLab), XLSX (openpyxl
 ## Metrics and observability (ADR-17)
 
 Metrics are computed on request from PostgreSQL (`repositories/metrics.py` gathers counts and timestamps, `metrics/calculations.py` does the pure arithmetic, `metrics/collector.py` shapes them against the catalogue in `metrics/definitions.py`). Missing data is NOT_AVAILABLE, never zero; alerts over missing data are UNKNOWN. `GET /api/v1/metrics` serves them, the frontend page explains them, the PDF and XLSX carry a run-metrics section, and `GET /api/v1/metrics/prometheus` is an optional text endpoint that is off by default. Details: `docs/OBSERVABILITY_ARCHITECTURE.md`, `docs/METRICS_AND_EVALUATION.md`, `docs/METRIC_CATALOGUE.md`.
+
+## Similarity and evaluation (ADR-18)
+
+Vendor-name similarity (matching cascade stage 4) is scored by RapidFuzz and recorded with its algorithm and a confidence band; it only nominates a candidate for human review. `backend/app/evaluation/` measures the scorer on labelled pairs (precision, recall, F1, confusion matrix) and reports INSUFFICIENT_DATA instead of a rate when there is too little data. No model is trained; governance is in `docs/ML_GOVERNANCE.md`.

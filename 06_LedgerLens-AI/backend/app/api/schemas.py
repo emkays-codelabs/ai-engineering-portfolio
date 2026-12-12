@@ -254,7 +254,7 @@ class MetricView(_Out):
     id: str
     name: str
     category: str
-    kind: str  # DB | PROCESS | UNAVAILABLE | PROPOSED
+    kind: str  # DB | PROCESS | EVAL | UNAVAILABLE | PROPOSED
     unit: str  # count | ratio | seconds | hours | inr | text
     status: Literal["AVAILABLE", "NOT_AVAILABLE", "PROPOSED"]
     value: str | None  # decimal string; null when not available (never a silent zero)

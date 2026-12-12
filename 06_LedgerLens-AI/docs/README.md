@@ -27,6 +27,7 @@ flowchart LR
 | 4 | `LLD.md` | **Canonical**: graph, cascade vs retry, PostgreSQL DDL and seed, oracle, 27 tests |
 | 5 | `System_Design.md` | Consolidated system and technical design, EURI architecture |
 | 6 | `Final_Tech_Stack.md` | Technology decisions, uv, agent/stage matrices, EURI verification status |
+| – | `ML_GOVERNANCE.md` | What ML/NLP is in use, the controls, known weaknesses and future scope (ADR-18) |
 | – | `METRIC_CATALOGUE.md`, `METRICS_AND_EVALUATION.md`, `OBSERVABILITY_ARCHITECTURE.md` | Metrics (ADR-17): the generated catalogue, how to read and what is not measured, and the data flow |
 | – | `plans/` | Enhancement assessment and plan, Part A design (reporting v2, ADR-15) |
 | – | `Workflow_and_Agentic_Architecture.md` | Narrative workflow and agentic architecture with diagrams (companion to System_Design; its status statements are dated 6 Dec 2026) |

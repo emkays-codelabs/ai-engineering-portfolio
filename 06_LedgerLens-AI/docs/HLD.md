@@ -294,6 +294,7 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-13 | Not-yet-loaded extraction output is kept in graph state (transient) |
 | ADR-14 | EURI capabilities stay unverified; vision is refused and templates are used (chat adapter added by ADR-16) |
 | ADR-16 | EURI chat adapter (explain, classify, rank) behind `LLMClient`; active only when enabled and keyed; output validated |
+| ADR-18 | RapidFuzz similarity with provenance and band; evaluation harness; no model trained |
 | ADR-17 | Metrics, alerts and observability computed from PostgreSQL; NOT_AVAILABLE instead of zero |
 
 ## Implementation status

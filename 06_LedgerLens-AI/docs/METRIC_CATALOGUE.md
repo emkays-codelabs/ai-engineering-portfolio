@@ -4,7 +4,7 @@ Generated from `backend/app/metrics/definitions.py` (ADR-17); regenerate with `u
 
 Reading rules: a ratio with a zero denominator, and any metric without data, is reported as **NOT_AVAILABLE** (a dash in the UI), never as zero. Percentages are shares of stored rows, not accuracy. Money is a decimal string.
 
-Kinds: **DB** = Computed from PostgreSQL; **PROCESS** = In-process counters (since server start); **UNAVAILABLE** = Not available: needs data the system does not capture; **PROPOSED** = Proposed: built in a later part
+Kinds: **DB** = Computed from PostgreSQL; **PROCESS** = In-process counters (since server start); **UNAVAILABLE** = Not available: needs data the system does not capture; **EVAL** = Computed by the evaluation harness on a labelled synthetic set (not real data); **PROPOSED** = Proposed: built in a later part
 
 ## Workflow
 
@@ -84,4 +84,4 @@ Kinds: **DB** = Computed from PostgreSQL; **PROCESS** = In-process counters (sin
 | `qual.extraction_method` | Extraction method mix | UNAVAILABLE | count | not captured | none | Requires recording PyMuPDF vs pdfplumber per page. |
 | `qual.field_accuracy` | Field-level extraction accuracy | UNAVAILABLE | ratio | needs labelled ground truth | none | No labelled answer key is stored, so accuracy cannot be measured. |
 | `qual.false_match_rate` | False-match rate | UNAVAILABLE | ratio | needs labelled ground truth | none | Needs reviewer-confirmed match outcomes to compare against. |
-| `qual.vendor_similarity` | Vendor-similarity precision and recall | PROPOSED | ratio | evaluation harness (Part C) | none | Not built yet. |
+| `qual.vendor_similarity` | Vendor-name similarity F1 (synthetic set) | EVAL | ratio | F1 of precision and recall on a labelled synthetic set at the matching threshold | evaluation harness, dataset vendor-name-pairs | Measures the scorer on invented, hand-labelled pairs only, not real vendor data. Precision, recall and the confusion matrix are in the breakdown. |

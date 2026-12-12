@@ -170,6 +170,27 @@ def llm(s: LlmSnapshot) -> dict[str, Calc]:
     }  # fmt: skip
 
 
+def evaluation(report: object) -> dict[str, Calc]:
+    """Vendor-similarity evaluation (ADR-18) as a metric. INSUFFICIENT_DATA gives no value."""
+    r = report  # an evaluation.harness.Report
+    if r.status != "EVALUATED":  # type: ignore[attr-defined]
+        return {"qual.vendor_similarity": Calc(None, note=r.note)}  # type: ignore[attr-defined]
+    c = r.confusion  # type: ignore[attr-defined]
+    items = (
+        ("precision", r.precision), ("recall", r.recall),  # type: ignore[attr-defined]
+        ("true positives", str(c.tp)), ("false positives", str(c.fp)),
+        ("true negatives", str(c.tn)), ("false negatives", str(c.fn)),
+    )  # fmt: skip
+    return {
+        "qual.vendor_similarity": Calc(
+            r.f1,  # type: ignore[attr-defined]
+            breakdown=tuple((k, str(v)) for k, v in items),
+            note=f"{r.dataset} {r.dataset_version}, {r.cases} cases, threshold {r.threshold}. "  # type: ignore[attr-defined]
+            + r.note,  # type: ignore[attr-defined]
+        )
+    }
+
+
 def display(unit: str, value: str | None) -> str:
     """Human text for a metric value, by string arithmetic only: 0.7500 -> 75.00%."""
     if value is None:

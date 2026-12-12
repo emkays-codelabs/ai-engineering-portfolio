@@ -60,7 +60,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | D-08 | **Resolved 07 Dec 2026**: Indian digit grouping (F-04), text-safe tokens approved (F-03). Open: vector logo, `.ico` favicon and icon set (F-05) must be supplied by the owner | P12 |
 | D-09 | Remove the seed-PDF defaults of `source_file` in `invoices` and `bank_transactions` (LLD Appendix A) so provenance can never be inherited silently. **Open** | P01 follow-up |
 | Metrics gaps | Grafana and a Prometheus compose profile, metric history, tool and extraction-method capture and ground-truth accuracy are not built (ADR-17) |
-| Part C | RapidFuzz, evaluation harness and optional ML wait for the owner's approval |
+| Part C remainder | Isolation Forest (needs scikit-learn and explicit approval), legal-suffix normalisation (needs an oracle review), drift monitoring and real labelled data are not built (ADR-18) |
 | Seven-sheet XLSX | Not drawn by a spreadsheet application (none installed); checked structurally with openpyxl |
 
 ## Phase 00 — Project Foundation
@@ -462,7 +462,23 @@ Results: `uv run python -m pytest tests -q -p no:cacheprovider`: **344 passed, 0
 
 Limits: the Prometheus endpoint and the page were exercised only by tests, not against a running Grafana; node durations are approximate; the EURI live test call has not run.
 
-### Items not closed (Phase 15 and the whole project)
+## Phase 16 — Similarity and evaluation (ADR-18, Part C first slice)
+
+Status: **verified on 12 December 2026.** Built first, then tested as the owner asked.
+
+| Id | Task | Status |
+|---|---|---|
+| P16-01 | RapidFuzz (`uv add rapidfuzz`), `similarity()` and `score()` with algorithm and confidence band; fuzzy rationale records them | Done |
+| P16-02 | Evaluation harness (confusion matrix, precision, recall, F1, INSUFFICIENT_DATA rule) and the synthetic `vendor-name-pairs` set (43 pairs) | Done |
+| P16-03 | Metric `qual.vendor_similarity` (kind EVAL) and a "scored on an invented test set" label on the Metrics page | Done |
+| P16-04 | ADR-18, `docs/ML_GOVERNANCE.md`, docs sync, `internal/Phase16` | Done |
+| P16-05 | Isolation Forest (scikit-learn) | Not started: needs explicit approval |
+
+Results: `uv run python -m pytest tests -q -p no:cacheprovider`: **354 passed, 0 failed** (oracle findings unchanged under RapidFuzz); `npm run check`: tsc, eslint, **130 Vitest tests passed**, build clean; ruff clean. Evaluation on the synthetic set at 0.85: precision 0.8571, recall 0.8571, F1 0.8571 (tp 18, fp 3, tn 19, fn 3); weakest scenarios: `legal_suffix` 3 of 6 and `similar_but_distinct` 8 of 11.
+
+Limits: the set is invented and hand-labelled, so the numbers describe the scorer on that set only; the supplied sample is INSUFFICIENT_DATA.
+
+### Items not closed (Phase 16 and the whole project)
 
 | Item | Description |
 |---|---|

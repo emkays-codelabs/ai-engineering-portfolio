@@ -16,6 +16,7 @@ KINDS = {
     "DB": "Computed from PostgreSQL",
     "PROCESS": "In-process counters (since server start)",
     "UNAVAILABLE": "Not available: needs data the system does not capture",
+    "EVAL": "Computed by the evaluation harness on a labelled synthetic set (not real data)",
     "PROPOSED": "Proposed: built in a later part",
 }
 

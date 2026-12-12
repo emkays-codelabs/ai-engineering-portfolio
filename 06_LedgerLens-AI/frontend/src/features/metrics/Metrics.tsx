@@ -48,6 +48,7 @@ function MetricCard({ m }: { m: ApiMetric }) {
         <h3 className="text-sm font-semibold text-navy">{m.name}</h3>
         <StatusBadge tone={tone}>{STATUS_TEXT[m.status]}</StatusBadge>
       </div>
+      {m.kind === "EVAL" && <p className="mt-1 text-[11px] font-medium text-warn">Scored on an invented test set, not on your data</p>}
       <p className="tnum mt-2 font-display text-2xl font-semibold text-navy" aria-label={`${m.name} value`}>
         {shown(m)} <span className="text-xs font-normal text-ink-2">{UNIT_LABEL[m.unit]}</span>
       </p>
@@ -106,6 +107,7 @@ export function Metrics() {
           <li><b className="text-navy">Measured</b>: calculated now from stored records. <b className="text-navy">Not available</b>: no data yet, or the system does not capture it. <b className="text-navy">Planned</b>: defined but not built.</li>
           <li>Percentages are shares of rows (for example runs that finished), not accuracy: no answer key is stored to judge correctness.</li>
           <li>Step durations are approximate: the system records when a step finished, not when it started, and human waiting time is left out.</li>
+          <li>Cards marked “Scored on an invented test set” measure a method on made-up, hand-labelled examples. They show how the method behaves, not how accurate it is on your vendors.</li>
           <li>Model counts cover this server session only. Cost is never estimated, and tokens appear only if the gateway reports them.</li>
           <li>Alert limits are starting values, not tuned on real data.</li>
         </ul>

@@ -52,7 +52,7 @@ export interface ApiSettings { thresholds: Record<string, string>; llm_enabled: 
 export type MetricStatus = "AVAILABLE" | "NOT_AVAILABLE" | "PROPOSED";
 export type MetricUnit = "count" | "ratio" | "seconds" | "hours" | "inr" | "text";
 export interface ApiMetric {
-  id: string; name: string; category: string; kind: "DB" | "PROCESS" | "UNAVAILABLE" | "PROPOSED"; unit: MetricUnit;
+  id: string; name: string; category: string; kind: "DB" | "PROCESS" | "EVAL" | "UNAVAILABLE" | "PROPOSED"; unit: MetricUnit;
   status: MetricStatus; value: string | null; numerator: string | null; denominator: string | null;
   breakdown: [string, string][]; note: string; formula: string; source: string;
 }

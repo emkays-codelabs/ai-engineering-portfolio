@@ -20,7 +20,7 @@ LedgerLens AI/
 ├── assets/branding/                 # exists: source of truth for brand assets (README.md + 5 PNG variants)
 ├── PLAN.md                          # exists: 14-phase implementation roadmap (Phases 00-13)
 ├── TASK_TRACKER.md                  # exists: task-level tracking for PLAN.md
-├── adr/                             # exists: architecture decision records ADR-01..ADR-15 (README.md index; ADR-15 reporting v2)
+├── adr/                             # exists: architecture decision records ADR-01..ADR-18 (README.md index; ADR-15 reporting v2, ADR-16 EURI chat adapter, ADR-17 metrics, ADR-18 similarity and evaluation)
 ├── MEMORY.md                        # exists: durable project decisions
 ├── README.md                        # exists: overview, diagrams, quick start, glossary
 ├── pyproject.toml                   # exists: name `ledgerlens`, requires-python >=3.12,<3.13, script `ledgerlens = "app.cli:app"`, uv_build (module-root `backend`)
@@ -60,6 +60,7 @@ LedgerLens AI/
 │       ├── repositories/                # SQLAlchemy; all SQL lives here
 │       ├── services/                    # audit-run, ingestion, review (review.py exists, Phase 07)
 │       └── reporting/                   # exists (Phase 07, v2 in Phase 14): data.py, narrative.py, csv_report.py, pdf_report.py, xlsx_report.py, charts.py, labels.py, interpretation.py; domain/exposure.py; services/actions.py and repositories/actions.py (finding actions, migration 0004); docs/plans/ (assessment, Part A design)
+│       ├── evaluation/                  # exists (Phase 16, ADR-18): harness (confusion matrix, precision, recall, F1, INSUFFICIENT_DATA), datasets (synthetic vendor-name pairs); docs/ML_GOVERNANCE.md
 │       └── metrics/                     # exists (Phase 15, ADR-17): definitions, calculations, collector, alerts, prometheus, catalogue_doc; repositories/metrics.py; GET /api/v1/metrics; docs/METRIC_CATALOGUE.md, METRICS_AND_EVALUATION.md, OBSERVABILITY_ARCHITECTURE.md
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep

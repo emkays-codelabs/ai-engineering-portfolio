@@ -31,6 +31,7 @@
 | Migrations | Alembic | Decided |
 | PostgreSQL driver | psycopg 3 | Decided |
 | Money | Python `Decimal` + PostgreSQL `NUMERIC(18,2)` | Decided |
+| Similarity | RapidFuzz (ADR-18); no spaCy, no scikit-learn, no embeddings | Decided |
 | Reporting | pandas + ReportLab (PDF) + openpyxl (XLSX); CSV, PDF and XLSX (ADR-15) | Decided |
 | Configuration | pydantic-settings / python-dotenv | Decided |
 | Testing | pytest + PostgreSQL test database | Decided |
@@ -69,6 +70,7 @@ Resolved by `uv sync` on 06 December 2026 on Python 3.12.12 (these are the versi
 | langchain / langchain-core | 1.5.2 / 1.9.1 | pandas | 3.1.2 |
 | pydantic / pydantic-settings | 2.14.4 / 2.16.4 | ReportLab | 5.1.3 |
 | openpyxl | 3.1.5 |
+| rapidfuzz | 3.14.7 (vendor-name similarity, ADR-18) |
 | PyMuPDF | 2.2 | pytest / pytest-cov / ruff | 9.2.0 / 7.1.0 / 0.17.6 |
 | pdfplumber | 0.11.11 | Typer | 0.29.3 |
 | openai | 3.65.0 | python-dotenv | 1.2.4 |

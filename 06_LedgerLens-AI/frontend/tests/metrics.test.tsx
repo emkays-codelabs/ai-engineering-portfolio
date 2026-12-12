@@ -22,7 +22,8 @@ const payload = (): ApiMetrics => ({
     metric({ id: "find.provenance", name: "Evidence provenance completeness", category: "findings", unit: "ratio", status: "NOT_AVAILABLE", value: null, numerator: "0", denominator: "0", note: "no data: the denominator is zero" }),
     metric({ id: "exp.payment_side", name: "Payment-side exposure", category: "exposure", unit: "inr", value: "177000.00" }),
     metric({ id: "llm.cost", name: "Model cost", category: "llm", kind: "UNAVAILABLE", unit: "text", status: "NOT_AVAILABLE", value: null, note: "No verified EURI pricing; no cost is estimated." }),
-    metric({ id: "qual.vendor_similarity", name: "Vendor-similarity precision and recall", category: "quality", kind: "PROPOSED", status: "PROPOSED", value: null }),
+    metric({ id: "qual.vendor_similarity", name: "Vendor-name similarity F1 (synthetic set)", category: "quality", kind: "EVAL", unit: "ratio", value: "0.8571", breakdown: [["precision", "0.8571"], ["recall", "0.8571"]] }),
+    metric({ id: "qual.future", name: "Future measure", category: "quality", kind: "PROPOSED", status: "PROPOSED", value: null }),
   ],
   alerts: [{ id: "A-RUN-SUCCESS", metric_id: "run.success_rate", severity: "HIGH", state: "FIRING", message: "Run success rate is below the threshold.", threshold: "below 0.80" }],
 });
@@ -49,10 +50,12 @@ describe("Metrics page", () => {
     expect(screen.getByText("How to read this page")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Exposure (money at stake)" })).toBeInTheDocument();
     expect(screen.getByText("Needs attention")).toBeInTheDocument();
-    expect(screen.getAllByText("What this means").length).toBe(6);
+    expect(screen.getAllByText("What this means").length).toBe(7);
     expect(screen.getByText("completed / terminal")).toBeInTheDocument();
     expect(screen.getAllByText("Planned").length).toBe(2); // the legend and the card badge
     expect(screen.getByText(/no cost is estimated/)).toBeInTheDocument();
+    expect(screen.getByText("Scored on an invented test set, not on your data")).toBeInTheDocument();
+    expect(screen.getByLabelText("Vendor-name similarity F1 (synthetic set) value")).toHaveTextContent("85.71%");
   });
   it("switches to all runs and asks the API without a run id", async () => {
     const spy = vi.spyOn(api, "metrics").mockResolvedValue(payload());

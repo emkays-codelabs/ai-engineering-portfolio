@@ -208,6 +208,16 @@ If the owner wants these moved, record it as an ADR first.
 
 **Acceptance:** the catalogue, document and API list the same metrics; a missing value is never zero; alerts on missing data are UNKNOWN; report metrics equal the API's; the page explains every metric.
 
+## 16c. Phase 16 — Similarity and evaluation (ADR-18; Part C, first slice)
+
+**Status: built and verified on 12 December 2026** (354 backend and 130 frontend tests passed; see `TASK_TRACKER.md`).
+
+**Scope:** RapidFuzz behind `domain/similarity.py` with score, algorithm and confidence band in the fuzzy rationale; `backend/app/evaluation/` (harness and a synthetic labelled set); metric `qual.vendor_similarity`; `docs/ML_GOVERNANCE.md`.
+
+**Not in this phase:** the Isolation Forest (needs scikit-learn and its own explicit approval), legal-suffix normalisation (needs an oracle review), drift monitoring, real labelled data, spaCy.
+
+**Acceptance:** the oracle findings are unchanged; the harness reports INSUFFICIENT_DATA for too little data and never a zero or 100% from an empty denominator; a score never confirms a match.
+
 ## 17. Cross-phase requirements
 
 1. **Testing:** unit tests with every domain module; integration tests with repositories and tools; no SQLite; fake LLM only.
