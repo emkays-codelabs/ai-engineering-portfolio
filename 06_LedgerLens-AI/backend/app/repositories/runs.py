@@ -35,6 +35,11 @@ def create_run(
     return run
 
 
+def list_runs(session: Session, limit: int = 100) -> list[AuditRun]:
+    stmt = select(AuditRun).order_by(AuditRun.created_at.desc()).limit(limit)
+    return list(session.execute(stmt).scalars())
+
+
 def get_run(session: Session, run_id: uuid.UUID) -> AuditRun | None:
     return session.get(AuditRun, run_id)
 

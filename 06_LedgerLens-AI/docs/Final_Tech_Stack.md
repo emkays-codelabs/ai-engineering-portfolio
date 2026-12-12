@@ -21,7 +21,7 @@
 | LLM provider | Euron EURI API | Decided; **API details UNVERIFIED** (section 5) |
 | LLM client | OpenAI Python SDK behind our own `LLMClient` interface | Decided, subject to compatibility tests |
 | Interface | CLI-first MVP (Typer) | Decided |
-| HTTP API | FastAPI — deferred, optional future interface | Deferred |
+| HTTP API | FastAPI under `/api/v1` with uvicorn, python-multipart; httpx for tests (ADR-10, Phase 11, built) | Decided, built |
 | PDF extraction | PyMuPDF primary, pdfplumber fallback | Decided |
 | Scanned-page understanding | EURI Vision, only when required | Conditional, disabled by default |
 | Validation | Pydantic 2 | Decided |
@@ -266,7 +266,7 @@ Limits: the run used a minimal three-node graph, not the 14-node workflow; the f
 
 | MVP | Future |
 |---|---|
-| CLI, PostgreSQL, six agents, 14-node graph, CSV/PDF report, `FakeLLMClient`, optional EURI chat | FastAPI service, authenticated review dashboard, role-based approvals, two-person approval |
+| CLI, PostgreSQL, six agents, 14-node graph, CSV/PDF report, `FakeLLMClient`, optional EURI chat | authenticated API and review dashboard, role-based approvals, two-person approval |
 | Text-based PDF extraction | EURI Vision for scanned PDFs; OCR engine comparison |
 | Deterministic matching and fuzzy candidates | Embedding-assisted retrieval / RAG over historical audit evidence |
 | Single database | Object storage for uploads; containerized worker |

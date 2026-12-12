@@ -154,6 +154,8 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 14. Phase 11 — FastAPI application and REST API
 
+**Status: complete on 12 December 2026** (see `TASK_TRACKER.md`).
+
 **Goal:** a documented `/api/v1` over the existing services (ADR-10).
 
 **Scope:** FastAPI app and routers; OpenAPI contract in `docs/API_CONTRACT.md`; request and response schemas with money as decimal strings; error model; PDF upload endpoint (extension, MIME type, size); endpoints to start a run (background task, same process), read run status, documents, transactions and matches, exceptions, findings, tax differences, review items, submit a review decision (reviewer name required) and download reports; `/health`; the API binds to `127.0.0.1` by default. The API calls services only and calculates nothing. Dependencies (FastAPI, uvicorn, python-multipart, httpx for tests) are pinned with `uv add`.

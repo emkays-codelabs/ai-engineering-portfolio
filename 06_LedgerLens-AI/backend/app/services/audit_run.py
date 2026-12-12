@@ -65,6 +65,60 @@ def _outcome(ctx: GraphContext, graph, run_id: uuid.UUID) -> RunOutcome:
         return RunOutcome(run_id, run.status, interrupted, pending)
 
 
+@dataclass(frozen=True)
+class RunFiles:
+    statement: Path
+    invoices: Path
+
+
+def prepare_run(
+    ctx: GraphContext,
+    files: RunFiles,
+    period_start: date,
+    period_end: date,
+    *,
+    force_new: bool = False,
+) -> RunOutcome:
+    """Create the run row (or return the finished identical run) without executing the graph."""
+    hashes = [
+        validate_upload(p, ctx.max_upload_bytes).sha256 for p in (files.statement, files.invoices)
+    ]
+    fingerprint = sha256_hex(
+        input_fingerprint(hashes, period_start, period_end) + _config_hash(ctx)
+    )
+    with session_scope(ctx.engine) as s:
+        existing = None if force_new else run_repo.find_completed_run(s, fingerprint)
+        if existing is not None:
+            return RunOutcome(existing.run_id, existing.status, reused=True)
+        run = run_repo.create_run(
+            s, period_start=period_start, period_end=period_end,
+            input_fingerprint=fingerprint, config_hash=_config_hash(ctx),
+        )  # fmt: skip
+        return RunOutcome(run.run_id, run.status)
+
+
+def execute_run(
+    ctx: GraphContext,
+    saver: PostgresSaver,
+    run_id: uuid.UUID,
+    files: RunFiles,
+    period_start: date,
+    period_end: date,
+) -> RunOutcome:
+    """Run the graph for a prepared run until it ends or reaches the human-review gate."""
+    graph = build_graph(ctx, saver)
+    graph.invoke(
+        {
+            "run_id": str(run_id),
+            "period_start": period_start.isoformat(),
+            "period_end": period_end.isoformat(),
+            "files": {"statement": str(files.statement), "invoices": str(files.invoices)},
+        },
+        {"configurable": {"thread_id": str(run_id)}},
+    )
+    return _outcome(ctx, graph, run_id)
+
+
 def start_run(
     ctx: GraphContext,
     saver: PostgresSaver,
@@ -75,35 +129,13 @@ def start_run(
     period_end: date,
     force_new: bool = False,
 ) -> RunOutcome:
-    """Create a run and execute the graph until it ends or reaches the human-review gate.
-
-    The same inputs and settings return the finished run unless `force_new` is set; reruns of the
-    database stay safe either way (every write is idempotent).
-    """
-    hashes = [validate_upload(p, ctx.max_upload_bytes).sha256 for p in (statement, invoices)]
-    fingerprint = sha256_hex(
-        input_fingerprint(hashes, period_start, period_end) + _config_hash(ctx)
-    )
-    graph = build_graph(ctx, saver)
-    with session_scope(ctx.engine) as s:
-        existing = None if force_new else run_repo.find_completed_run(s, fingerprint)
-        if existing is not None:
-            return RunOutcome(existing.run_id, existing.status, reused=True)
-        run = run_repo.create_run(
-            s, period_start=period_start, period_end=period_end,
-            input_fingerprint=fingerprint, config_hash=_config_hash(ctx),
-        )  # fmt: skip
-        run_id = run.run_id
-    graph.invoke(
-        {
-            "run_id": str(run_id),
-            "period_start": period_start.isoformat(),
-            "period_end": period_end.isoformat(),
-            "files": {"statement": str(statement), "invoices": str(invoices)},
-        },
-        {"configurable": {"thread_id": str(run_id)}},
-    )
-    return _outcome(ctx, graph, run_id)
+    """Prepare and execute a run. The same inputs and settings return the finished run unless
+    `force_new` is set; every database write is idempotent either way."""
+    files = RunFiles(statement, invoices)
+    prepared = prepare_run(ctx, files, period_start, period_end, force_new=force_new)
+    if prepared.reused:
+        return prepared
+    return execute_run(ctx, saver, prepared.run_id, files, period_start, period_end)
 
 
 def resume_run(ctx: GraphContext, saver: PostgresSaver, run_id: uuid.UUID) -> RunOutcome:

@@ -127,6 +127,19 @@ def resume(
         ctx.engine.dispose()
 
 
+@app.command("serve")
+def serve(
+    host: str | None = typer.Option(None, help="Defaults to API_HOST (127.0.0.1)"),
+    port: int | None = typer.Option(None, help="Defaults to API_PORT (8000)"),
+) -> None:
+    """Start the REST API (loopback by default; there is no login)."""
+    import uvicorn
+
+    settings = get_settings()
+    uvicorn.run("app.api.main:create_app", factory=True, host=host or settings.api_host,
+                port=port or settings.api_port)  # fmt: skip
+
+
 @review_app.command("list")
 def review_list(run_id: str) -> None:
     """List what a reviewer can decide."""

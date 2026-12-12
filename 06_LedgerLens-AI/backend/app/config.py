@@ -36,6 +36,20 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     reports_dir: Path = Path("reports")
     log_level: str = "INFO"
+    # Reference data (vendor master, booked entries) as JSON; see seed_data/reference.json.
+    reference_file: Path | None = None
+
+    # HTTP API (ADR-10): loopback by default; browser origins allowed to call it.
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+    api_cors_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:5173",
+            "http://localhost:8080",
+            "http://localhost:5173",
+        ]
+    )
 
     # Thresholds (docs/LLD.md section 2). Money tolerances are Decimal, never float.
     amount_tolerance_inr: Decimal = Decimal("0.00")

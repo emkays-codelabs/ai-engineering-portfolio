@@ -427,7 +427,7 @@ Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **261 p
 
 Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), Phase 01 (Alembic baseline, models, repositories, idempotency keys, seed loader, checkpoint lifecycle, `db upgrade` and `db seed`), Dockerfiles for the frontend and the backend, documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, and an initialised `uv` project.
 
-Done as well: Phases 02-10 (domain, extraction, reconciliation, SENTRIX, TAXORA, AUDITRA and reports, the 14-node graph, the LLM layer with a refusing EURI adapter, and the oracle run). Not done: the REST API (Phase 11), the frontend (Phase 12), integration and security testing (Phase 13), EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
+Done as well: Phases 02-10 (domain, extraction, reconciliation, SENTRIX, TAXORA, AUDITRA and reports, the 14-node graph, the LLM layer with a refusing EURI adapter, and the oracle run). Phase 11 (REST API, `docs/API_CONTRACT.md`) is done too. Not done: the frontend (Phase 12), integration and security testing (Phase 13), EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
 The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-13) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
 
@@ -472,7 +472,7 @@ LedgerLens AI/
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 
-Phases 00-10 are implemented and tested (261 tests). The `api/` package is still a skeleton until Phase 11; see [`Project_Tree.md`](Project_Tree.md).
+Phases 00-11 are implemented and tested (273 tests). The REST API (`ledgerlens serve`, `/api/v1`) is implemented in Phase 11; see [`Project_Tree.md`](Project_Tree.md).
 
 [Back to top](#ledgerlens-ai)
 

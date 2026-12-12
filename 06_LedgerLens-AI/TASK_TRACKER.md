@@ -35,7 +35,7 @@ Tests: 27 designed (`docs/LLD.md` §15); 45 repository tests executed and passin
 
 ## Scope change (ADR-10, 06 December 2026)
 
-Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Nothing in Phases 11–13 has started.
+Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phase 12), integration and testing (Phase 13). CLI kept as an optional utility. Access control is simple (recorded reviewer name, API on `127.0.0.1`, no login system). ADR-08 is superseded. Phase 11 is done; Phases 12–13 have not started.
 
 ## Items not closed (carried forward)
 
@@ -161,7 +161,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | Injection detector | Pattern list is narrow and advisory; a WARNING does not change status, so Phase 07 (AUDITRA) must surface warnings to the reviewer |
 | Currency and period | Statement currency is not checked; rows are not checked against the period |
 | Layering | `tools/invoice_extraction.py` imports `read_pages` from `tools/bank_statement.py`; move to `extraction/` when a third tool needs it |
-| Path confinement | `validate_upload` does not confine paths to an upload directory; do it in the Phase 11 API |
+| Path confinement | Closed in Phase 11: uploads are stored under a private per-run folder with sanitised names; downloads are confined to the reports folder |
 | Scanned PDFs | No EURI Vision; scanned pages report `EXTRACTION_INCOMPLETE` until Phase 09 verifies the contract |
 | Repository load | Records are not yet written to PostgreSQL by DOCUVISION (`database_load_node`, Phase 04/08) |
 
@@ -335,14 +335,33 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P11-01 | Add FastAPI, uvicorn, python-multipart, httpx (dev); record versions | Not started | `uv add` |
-| P11-02 | App factory, `/health`, error model, `127.0.0.1` default binding | Not started | |
-| P11-03 | API schemas with money as decimal strings | Not started | T-28 |
-| P11-04 | Upload endpoint with validation | Not started | T-29 |
-| P11-05 | Run endpoints (start as background task, status) | Not started | T-30 |
-| P11-06 | Read endpoints: documents, transactions, matches, exceptions, findings, tax, review items | Not started | |
-| P11-07 | Review decision endpoint; reviewer name required and recorded | Not started | D-07 |
-| P11-08 | Report download endpoints; `docs/API_CONTRACT.md`; API tests | Not started | |
+| P11-01 | Add FastAPI, uvicorn, python-multipart, httpx (dev); record versions | Done | `uv add` |
+| P11-02 | App factory, `/health`, error model, `127.0.0.1` default binding | Done | `create_app`, `/health`, one error shape, loopback default |
+| P11-03 | API schemas with money as decimal strings | Done | T-28 passed |
+| P11-04 | Upload endpoint with validation | Done | T-29 passed (415, 413, 422) |
+| P11-05 | Run endpoints (start as background task, status) | Done | T-30 passed; `prepare_run` + background `execute_run` |
+| P11-06 | Read endpoints: documents, transactions, matches, exceptions, findings, tax, review items | Done | documents, transactions with matches, findings (filters), tax, review items, decisions |
+| P11-07 | Review decision endpoint; reviewer name required and recorded | Done | blank reviewer is 422; double decision is 409 |
+| P11-08 | Report download endpoints; `docs/API_CONTRACT.md`; API tests | Done | `docs/API_CONTRACT.md`; download confined to reports dir (mutation checked) |
+
+Result (12 Dec 2026): `uv run python -m pytest tests -q` -> 273 passed; `tests/integration/test_api.py` 12 passed; ruff clean. Mutations red then restored: download path confinement, Origin check, in-flight resume guard. Review fixes: Origin/Host guard against cross-site and DNS-rebinding requests, in-flight resume guard, ASCII-only bounded item ids, `localhost` origins added.
+
+### Items not closed (Phase 11)
+
+| Item | Description |
+|---|---|
+| Resume race (partly closed) | An in-process guard returns 409 for a second resume while one is in flight (tested). It does not protect against several API processes; a database claim would |
+| Transient resume fault | Any exception in a background resume marks the run `FAILED` (terminal), so recorded decisions cannot be applied; a retryable state is needed |
+| Reads not scoped per run | `transactions`, `tax-differences` and counts read the global source tables, not only the run's documents; wrong once two runs hold different data |
+| LLM on GET | `GET /findings` and `POST /reports` build narratives, which call the LLM when `LLM_ENABLED=true` (validated, template fallback); no caching |
+| Upload hardening | The size cap applies after Starlette spools the body; rejected requests leave empty folders; Windows device names (`CON.pdf`) are not blocked; `application/x-pdf` is refused |
+| Reference data silent | Without `REFERENCE_FILE` there is no vendor master or booked tax, so TAX_MISMATCH is absent; `/settings` does not say so |
+| Error mapping | Handlers map every `ValueError` to 409 and `LookupError` to 404; dedicated domain exceptions are needed |
+| Decision timing | A decision is not checked against the run status |
+| Orphaned running runs | A run that was executing when the process died stays `RUNNING`; there is no startup sweep |
+| No authentication | Reviewer name is typed text (ADR-10); login and roles are future scope |
+| No rate limiting | Local use only |
+| Stored uploads | Rejected-but-locked files can remain in `data/uploads`; no retention job |
 
 ## Phase 12 — Frontend
 

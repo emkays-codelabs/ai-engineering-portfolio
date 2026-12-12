@@ -42,3 +42,21 @@ def validate_upload(path: Path, max_bytes: int) -> UploadInfo:
         raise ExtractionError("FILE_INVALID", "the file is not a PDF (missing %PDF- signature)")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     return UploadInfo(path=path, file_name=path.name, size_bytes=size, sha256=digest)
+
+
+def check_readable_pdf(path: Path) -> int:
+    """Open the file with PyMuPDF and return its page count; a damaged PDF is `PDF_PARSE_FAILED`."""
+    import pymupdf
+
+    doc = None
+    try:
+        doc = pymupdf.open(path)
+        pages = doc.page_count
+    except Exception as exc:  # noqa: BLE001 - any parser failure means the file is not usable
+        raise ExtractionError("PDF_PARSE_FAILED", "the PDF could not be opened") from exc
+    finally:
+        if doc is not None:
+            doc.close()  # release the handle: Windows cannot delete an open file
+    if pages < 1:
+        raise ExtractionError("PDF_PARSE_FAILED", "the PDF has no pages")
+    return pages

@@ -110,7 +110,7 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `internal/Phase0` ... `internal/PhaseN` (one folder per phase, four .md files each: explainer, system-design evolution, infra evolution, interview Q&A; Phases 00-06 exist) | exists |
 | `backend/app/domain/` (money, similarity, normalization, categorization, matching, duplicates, overpayment, tax, validators), `backend/app/schemas/` (enums, common, records, findings, llm), `tests/fixtures/supplied_data.py` | exist and are tested (Phase 02) |
 | `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
-| `data/`, `reports/`, other `backend/app/` sub-packages | `data/` and `reports/` are empty until Phase 07 and 10; AUDITRA, graph, llm, reporting and api sub-packages are still skeletons. Phases 02-06 modules (domain, schemas, extraction, tools, DOCUVISION/RECONEX/SENTRIX/TAXORA agents) exist. `tests/integration/supplied_load.py` loads the supplied PDFs. ADR-12 is in `adr/` |
+| `data/`, `reports/`, other `backend/app/` sub-packages | `data/` and `reports/` are empty until Phase 07 and 10; The api package (routes, schemas, errors, deps, main) exists since Phase 11, with `services/queries.py`; `docs/API_CONTRACT.md` documents it. Phases 02-06 modules (domain, schemas, extraction, tools, DOCUVISION/RECONEX/SENTRIX/TAXORA agents) exist. `tests/integration/supplied_load.py` loads the supplied PDFs. ADR-12 is in `adr/` |
 
 ---
 

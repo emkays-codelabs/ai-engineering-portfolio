@@ -25,6 +25,19 @@ def register_document(
     ).scalar_one()
 
 
+def list_run_documents(session: Session, run_id: uuid.UUID) -> list[SourceDocument]:
+    stmt = (
+        select(SourceDocument)
+        .join(
+            AuditRunDocument,
+            AuditRunDocument.source_document_id == SourceDocument.source_document_id,
+        )
+        .where(AuditRunDocument.run_id == run_id)
+        .order_by(SourceDocument.source_document_id)
+    )
+    return list(session.execute(stmt).scalars())
+
+
 def link_document_to_run(session: Session, run_id: uuid.UUID, source_document_id: int) -> None:
     session.execute(
         pg_insert(AuditRunDocument)

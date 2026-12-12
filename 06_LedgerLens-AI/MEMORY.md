@@ -40,6 +40,7 @@ Concise project memory. Detail lives in `docs/`; `CLAUDE.md` wins on conflict.
 
 ## Owner decisions (07 December 2026)
 - D-02: Postgres pinned to `postgres:17.12`. D-03: use LLD numeric defaults, calibrate in Phase 02. D-04: proceed without `01_Assignment_Brief.pdf`; not assumed equal to the Client Requirements Document. D-07: simple access control confirmed. D-08: Indian digit grouping and text-safe tokens approved; vector logo (F-05) still to be supplied.
+- Phase 11 (12 December 2026): FastAPI under `/api/v1`, contract in `docs/API_CONTRACT.md`; money as decimal strings; errors `{error:{code,message}}`; `POST /runs` returns 202 and runs the graph as a background task (`prepare_run` / `execute_run`); blank reviewer is 422; downloads confined to the reports folder; `ledgerlens serve` binds 127.0.0.1. Open: resume race, orphaned RUNNING runs after a crash.
 - Docker files (12 December 2026): `frontend/Dockerfile` (context `./frontend`), `backend/Dockerfile` (context root, `uv sync --frozen`, non-root, runs the CLI until Phase 11), per-image ignore files; compose service `backend` is behind the `backend` profile.
 - Frontend runs in Docker (nginx, `restart: always`) on `127.0.0.1:8080`; 3000 and 8000 are used by another project's containers.
 
