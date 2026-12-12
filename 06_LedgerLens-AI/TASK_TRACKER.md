@@ -289,27 +289,47 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P09-01 | `LLMClient` interface (`extract_fields`, `explain`, `classify`) | Not started | |
-| P09-02 | `FakeLLMClient` with valid and deliberately invalid outputs | Not started | |
-| P09-03 | Verify EURI chat, vision, JSON-mode and model IDs; record the result in an ADR | Not started | Unverified today |
-| P09-04 | EURI adapter for the verified capabilities only | Not started | |
-| P09-05 | Response validation: Pydantic, arithmetic, evidence | Not started | T-21 |
-| P09-06 | `LLM_ENABLED=false` fallback | Not started | |
-| P09-07 | LLM usage and latency logging | Not started | |
-| P09-08 | Integrate agents with `FakeLLMClient`; full run offline | Not started | T-20 |
+| P09-01 | `LLMClient` interface (`extract_fields`, `classify`, `rank_candidates`, `explain`) | Done | `llm/base.py` |
+| P09-02 | `FakeLLMClient` with valid and deliberately invalid outputs | Done | `llm/fake.py` modes: valid, invalid_json, inconsistent_totals, absent_value, invented_number |
+| P09-03 | Verify EURI chat, vision, JSON-mode and model IDs; record the result in an ADR | Blocked | Needs a real key and a controlled test; recorded as unverified in ADR-14 (owner decision) |
+| P09-04 | EURI adapter for the verified capabilities only | Done (refusing) | `llm/euri.py` raises `CapabilityNotVerified`; no network call |
+| P09-05 | Response validation: Pydantic, arithmetic, evidence | Done | `llm/validation.py`; T-21 in `unit/test_llm.py` |
+| P09-06 | `LLM_ENABLED=false` fallback | Done | `build_llm_client` returns None; templated narrative |
+| P09-07 | LLM usage and latency logging | Done | `llm/logged.py` (method, outcome, ms; no content) |
+| P09-08 | Integrate agents with `FakeLLMClient`; full run offline | Done | `GraphContext.llm`; T-20 in `integration/test_graph.py` |
+
+**Phase 09 review (12 Dec 2026, `code-reviewer` agent, static):** 10 findings, re-checked by me. Fixed: a model could state a conclusion or cite nothing (now needs a cited source, no conclusion words, disclaimer always appended); a provider fault could fail the report (any error falls back); substring evidence match (now whole number tokens); NaN confidence crashed; id check used substring (now exact ids); number words bypassed the number check; narrative lacked a model id (`narrative_model` column); rule file contradicted the stub (`.claude/rules/llm.md` updated); weak tests (negative tests added). Documented: only `explain` output reaches a stored record today; the other validators have no production caller yet; a number that appears in the facts can still be reused with a different meaning.
+
+**Items not closed (Phase 09)**
+
+| Item | Description |
+|---|---|
+| EURI verification | Chat, vision, PDF input, JSON mode, model ids unverified; needs a key and a controlled test (owner) |
+| Unused validators | `validate_extraction`, `validate_classification` and `validate_ranking` have no production caller yet |
+| Number reuse | A number present in the facts can be reused with a different meaning in model text; the reviewer sees the sources and the template remains the default |
 
 ## Phase 10 — Testing, Validation & Demo
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P10-01 | Full-run oracle: exactly eight exceptions | Not started | T-24 |
-| P10-02 | Clean-fixture run with no review gate, `COMPLETED` | Not started | T-20 |
-| P10-03 | Malformed input and failure-path tests | Not started | |
-| P10-04 | Report verification | Not started | T-27 |
-| P10-05 | Run the full 27-test suite; record every result | Not started | |
-| P10-06 | Coverage report; check the README quickstart on a clean checkout | Not started | D-04 |
-| P10-07 | Update `MEMORY.md`, README status and remaining risks | Not started | |
-| P10-08 | MVP demonstration: one workflow from ingestion to reviewed findings and reports | Not started | |
+| P10-01 | Full-run oracle: exactly eight exceptions | Done | `integration/test_oracle.py`: types, subjects, amounts, severities, sources, flags, absences, match types, invoice positions. T-24 |
+| P10-02 | Clean-fixture run with no review gate, `COMPLETED` | Done | `integration/test_graph.py`. T-20 |
+| P10-03 | Malformed input and failure-path tests | Done | malformed PDF to human review (oracle module); bad file rejected; node failure to FAILED; invalid correction refused |
+| P10-04 | Report verification | Done | `integration/test_auditra.py`, `test_oracle.py` demonstration. T-27 |
+| P10-05 | Run the full 27-test suite; record every result | Done | table in `docs/LLD.md` section 15 |
+| P10-06 | Coverage report; check the README quickstart on a clean checkout | Partly | coverage 96 %; README commands and `--help` checked on this checkout; a true clean-checkout run is left to Phase 13 (T-37) |
+| P10-07 | Update `MEMORY.md`, README status and remaining risks | Done | |
+| P10-08 | MVP demonstration: one workflow from ingestion to reviewed findings and reports | Done | `test_demonstration_ingestion_to_human_reviewed_findings_and_reports` (test database) |
+
+**Phase 10 exit check (12 Dec 2026):** `uv run python -m pytest tests -q --cov=backend/app` -> 261 passed, coverage 96 %; `uv run python -m ruff check .` clean. Mutations (each -> red, restored): tax tolerance widened (oracle), conclusion guard removed, number-token boundary removed, explanation validation removed, page check removed. D-10 decided in practice: `backend/app/seed_data/reference.json` (vendor master and accounting entries equal to the supplied seed, asserted by a test) is passed with `--reference`.
+
+**Items not closed (Phase 10)**
+
+| Item | Description |
+|---|---|
+| Clean-checkout run | Not done on a fresh clone; covered by Phase 13 (T-37) |
+| Demo on the development database | The demonstration ran on the test database only; no data was written to the development database |
+| Reference data storage | Still supplied by file at each command (`--reference`); a stored reference table would remove that |
 
 ## Phase 11 — FastAPI & REST API
 

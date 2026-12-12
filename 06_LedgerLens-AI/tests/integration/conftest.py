@@ -56,3 +56,21 @@ def bare_session(engine):
         yield s
         s.close()
         outer.rollback()
+
+
+@pytest.fixture
+def dsn(test_dsn):
+    return test_dsn
+
+
+@pytest.fixture
+def fresh(engine, dsn, tmp_path):
+    """Empty business tables for the test; returns a context factory (reference data defaults to
+    the supplied seed values)."""
+    from graph_support import make_context, reset_db
+
+    from app.graph.checkpointing import setup_checkpoint_schema
+
+    reset_db(engine)
+    setup_checkpoint_schema(dsn)
+    return lambda **kw: make_context(engine, tmp_path / "reports", **kw)

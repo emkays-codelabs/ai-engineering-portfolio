@@ -17,5 +17,6 @@ Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; ADR-11 changes the docume
 | [ADR-11](0011-living-design-docs.md) | BRD and PRD stay frozen; HLD, LLD, System Design and Final Tech Stack are living | Accepted |
 | [ADR-12](0012-stable-exception-fingerprints.md) | Exception fingerprints name the subject; open findings refresh, closed findings freeze | Accepted |
 | [ADR-13](0013-transient-extracted-records-in-graph-state.md) | Not-yet-loaded extraction output is kept in graph state | Accepted |
+| [ADR-14](0014-euri-capabilities-unverified-adapter-refuses.md) | EURI capabilities stay unverified; the adapter refuses and templates are used | Accepted |
 
 Format: Status, Context, Decision, Consequences, Related. Change a decision by adding a new ADR that supersedes the old one; do not rewrite history.

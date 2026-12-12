@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -27,11 +28,12 @@ def generate_audit_report(
     *,
     formats: tuple[str, ...] = ("csv", "pdf"),
     out_dir: Path | None = None,
+    llm: Any | None = None,
 ) -> list[ReportArtifact]:
     unknown = set(formats) - set(_WRITERS)
     if unknown:
         raise ValueError(f"unsupported report format(s): {sorted(unknown)}")
-    data = build_report_data(session, run_id)
+    data = build_report_data(session, run_id, llm)
     base = (out_dir or get_settings().reports_dir) / str(run_id)
     artifacts = []
     for fmt in formats:

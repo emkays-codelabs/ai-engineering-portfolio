@@ -43,7 +43,13 @@ def write_pdf(data: ReportData, path: Path) -> Path:
                 styles["Heading3"],
             )
         )
-        story.append(Paragraph(escape(f.narrative), body))
+        story.append(
+            Paragraph(
+                escape(f.narrative)
+                + (" <i>(validated AI wording)</i>" if f.narrative_source == "LLM" else ""),
+                body,
+            )
+        )
         story.append(
             Paragraph("<b>Evidence:</b> " + escape("; ".join(s.label for s in f.sources)), body)
         )

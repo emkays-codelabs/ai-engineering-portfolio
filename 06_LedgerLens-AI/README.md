@@ -320,7 +320,7 @@ Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment exec
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the 14-node LangGraph workflow with PostgreSQL checkpoints, interrupt and resume, and the `run`, `status`, `review`, `resume` and `report` commands (Phase 08), and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 07 on.
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the 14-node LangGraph workflow with PostgreSQL checkpoints, interrupt and resume, and the `run`, `status`, `review`, `resume` and `report` commands (Phase 08), and the tests. **Planned (not implemented):** the REST API, the frontend and end-to-end testing (Phases 11-13).
 
 Windows PowerShell, from the repository root:
 
@@ -332,21 +332,25 @@ docker compose ps                       # wait for STATUS "healthy"
 docker compose exec postgres createdb -U ledgerlens ledgerlens_test    # once
 uv python install 3.12                  # only if Python 3.12 is missing
 uv sync
-uv run ledgerlens --help                # commands: db upgrade, db seed (the rest arrive in later phases)
-uv run python -m pytest -q              # 12 foundation tests (needs the container running)
+uv run ledgerlens --help                # db, run, status, resume, review, report
+uv run python -m pytest -q              # the full suite (needs the container running)
 ```
 
 ```powershell
-# PLANNED - these commands do not work yet (no commands or migrations are implemented)
+# The audit workflow (Phase 08 onward). --reference supplies the vendor master and the booked
+# accounting entries that the PDFs do not contain (open decision D-10); the file below holds the
+# supplied seed values. Pass the same --reference to status and resume.
 uv run ledgerlens db upgrade
 uv run ledgerlens run --statement material/02_Synthetic_Bank_Statement.pdf `
-    --invoices material/03_Synthetic_Vendor_Invoices.pdf --period-start 2026-04-01 --period-end 2026-04-30
-uv run ledgerlens status <run_id>
+    --invoices material/03_Synthetic_Vendor_Invoices.pdf --period-start 2026-04-01 --period-end 2026-04-30 `
+    --reference backend/app/seed_data/reference.json
+uv run ledgerlens status <run_id> --reference backend/app/seed_data/reference.json
 uv run ledgerlens review list <run_id>
-uv run ledgerlens review submit <run_id> --item <id> --decision APPROVE --reviewer "<name>"
-uv run ledgerlens resume <run_id>
+uv run ledgerlens review submit <run_id> --item EXCEPTION:<id> --decision APPROVE --reviewer "<name>"
+uv run ledgerlens resume <run_id> --reference backend/app/seed_data/reference.json
 uv run ledgerlens report <run_id> --format csv,pdf
 ```
+
 
 Note: `.env` is git-ignored and must never be committed. The test database `ledgerlens_test` is not created automatically, hence the `createdb` line. Always connect to `127.0.0.1`, not `localhost` (about 8 seconds slower per connection on the development machine).
 
@@ -415,7 +419,7 @@ Categories, not exceptions: TXN-004 customer receipt, TXN-006 GST payment, TXN-0
 
 27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **Only T-26 and the foundation tests have run (Phase 00).** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed on Python 3.12.
 
-Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **45 passed** (12 from Phase 00; 6 idempotency unit tests; 27 persistence integration tests on the PostgreSQL test database). Coverage of `backend/app` is 90 %. T-01 to T-25 and T-27 are not written yet; T-19 is covered for persistence only.
+Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **261 passed** (unit tests, and integration tests on the PostgreSQL test database including a restart-safe resume in a separate process and the full oracle run). Coverage of `backend/app` is 96 % (`--cov=backend/app`). T-01 to T-27 each have an executed result in `docs/LLD.md` section 15; T-28 to T-37 belong to Phases 11-13.
 
 [Back to top](#ledgerlens-ai)
 
@@ -423,7 +427,7 @@ Command: `uv run python -m pytest tests -q`. Result on 12 December 2026: **45 pa
 
 Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, backup and restore checked), Phase 01 (Alembic baseline, models, repositories, idempotency keys, seed loader, checkpoint lifecycle, `db upgrade` and `db seed`), Dockerfiles for the frontend and the backend, documentation set (`docs/`: BRD and PRD frozen, design documents living, ADR-11), architecture decision records (`adr/`, ADR-01 to ADR-11 accepted (ADR-08 superseded)), working rules (`CLAUDE.md`, `.claude/`), local PostgreSQL compose file, environment template, and an initialised `uv` project.
 
-Not done: all application logic, migrations, the other 26 tests, EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
+Done as well: Phases 02-10 (domain, extraction, reconciliation, SENTRIX, TAXORA, AUDITRA and reports, the 14-node graph, the LLM layer with a refusing EURI adapter, and the oracle run). Not done: the REST API (Phase 11), the frontend (Phase 12), integration and security testing (Phase 13), EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
 The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-13) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
 
@@ -468,7 +472,7 @@ LedgerLens AI/
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 
-Phases 00-08 are implemented and tested (202 tests). The `llm/` and `api/` packages are still skeletons until Phases 09-11; see [`Project_Tree.md`](Project_Tree.md).
+Phases 00-10 are implemented and tested (261 tests). The `api/` package is still a skeleton until Phase 11; see [`Project_Tree.md`](Project_Tree.md).
 
 [Back to top](#ledgerlens-ai)
 

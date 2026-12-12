@@ -965,7 +965,7 @@ Totals: 5 × `EXACT_REF_AMOUNT`, 1 × `PARTIAL_REF`, 2 × `REF_SURPLUS`, 3 × `N
 
 ## 15. Test design
 
-Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; T-nn for Phases 02-06 (domain rules, DOCUVISION, matching cascade and retry, SENTRIX, TAXORA) were run on 12 December 2026 as part of the 170-test suite (`uv run python -m pytest tests -q`: 170 passed). T-27 (report artifacts, review lifecycle) ran in Phase 07; T-17 (retry bound and no-progress, graph level), T-18 (interrupt and resume in a new process) and the repair part of T-25 ran in Phase 08 (202 tests passed). The LLM, end-to-end oracle and API tests (Phases 09-11) are **not yet run**.
+Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: see the executed results below.
 
 | ID | Test | Traces to |
 |---|---|---|
@@ -996,6 +996,22 @@ Assignment minimum is eight tests including edge cases and a malformed input. Th
 | T-25 | Extraction repair cycle: malformed fixture → repair attempts → bound reached → human review | BR-012 |
 | T-26 | Python 3.12.x compatibility smoke test (stack, checkpointer, driver, Alembic) | BR-017 |
 | T-27 | Report artifacts: CSV and PDF exist; every finding lists its source ids | BR-011 |
+
+**Executed results (12 December 2026, `uv run python -m pytest tests -q --cov=backend/app`: 261 passed, total coverage 96%).** Each row names the test module that asserts it; all passed.
+
+| ID | Executed in | ID | Executed in |
+|---|---|---|---|
+| T-01, T-02 | `unit/test_docuvision.py` (supplied PDFs, both extractors) | T-15 | `unit/test_domain_rules.py`, `integration/test_reconciliation.py` |
+| T-03 | `unit/test_docuvision.py`; `integration/test_oracle.py` (malformed to human review) | T-16 | `unit/test_taxora.py`, `integration/test_oracle.py` |
+| T-04 | `unit/test_schemas.py`; `integration/test_persistence.py` | T-17 | `integration/test_graph.py` (NO_PROGRESS; bound 0 EXHAUSTED); `unit/test_graph_routing.py` |
+| T-05, T-06 | `unit/test_domain_rules.py`, `unit/test_docuvision.py` | T-18 | `integration/test_graph.py` (start and resume in separate processes) |
+| T-07, T-08, T-09 | `unit/test_domain_rules.py`, `integration/test_reconciliation.py` | T-19 | `integration/test_persistence.py`, `test_sentrix.py`, `test_oracle.py` (`--force-new`) |
+| T-10, T-11, T-12 | `unit/test_anomalies.py`, `integration/test_sentrix.py`, `test_oracle.py` | T-20, T-21 | `integration/test_graph.py` (T-20); `unit/test_llm.py` (T-21) |
+| T-13, T-14 | `integration/test_reconciliation.py`, `test_oracle.py` | T-22, T-23 | `integration/test_reconciliation.py`; `unit/test_domain_rules.py`, `test_no_float_in_financial_paths.py` |
+| T-24 | `integration/test_oracle.py` | T-25 | `unit/test_docuvision.py`; `integration/test_graph.py` (repair, human review, correction) |
+| T-26 | `integration/test_dependency_smoke.py` | T-27 | `integration/test_auditra.py` |
+
+The LLD's separate "Status" sentence above lists earlier partial runs; this table is the current record. Tests T-28 to T-37 (API, frontend, end-to-end, security, Docker) belong to Phases 11-13 and are **not yet run**.
 
 Assertions check computed outcomes and source traceability, never LLM-generated prose.
 

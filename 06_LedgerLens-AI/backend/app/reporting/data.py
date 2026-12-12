@@ -8,10 +8,11 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.reporting.narrative import follow_up, narrative
+from app.reporting.narrative import follow_up, model_label, narrative_with_llm
 from app.repositories import exceptions as exception_repo
 from app.repositories import invoices as invoice_repo
 from app.repositories import reviews as review_repo
@@ -43,6 +44,8 @@ class FindingRow:
     related_invoice: str
     related_transaction: str
     narrative: str
+    narrative_source: str  # TEMPLATE or LLM (validated)
+    narrative_model: str  # model id when LLM, else empty
     follow_up: str
     sources: tuple[SourceRef, ...]
     decisions: tuple[str, ...]  # "APPROVE by <reviewer>: <comment>"
@@ -83,7 +86,7 @@ def _ref(session: Session, source_type: str, source_id: str) -> SourceRef:
     )
 
 
-def build_report_data(session: Session, run_id: uuid.UUID) -> ReportData:
+def build_report_data(session: Session, run_id: uuid.UUID, llm: Any | None = None) -> ReportData:
     run = run_repo.get_run(session, run_id)
     if run is None:
         raise LookupError(f"audit run {run_id} not found")
@@ -96,6 +99,14 @@ def build_report_data(session: Session, run_id: uuid.UUID) -> ReportData:
             for s in exception_repo.list_sources(session, exc.exception_id)
         )
         amount = None if exc.amount is None else f"{exc.amount:.2f}"
+        text, text_source = narrative_with_llm(
+            llm,
+            exception_type=exc.exception_type,
+            severity=exc.severity,
+            amount=amount,
+            explanation=exc.explanation,
+            source_ids=[s.source_id for s in sources],
+        )
         rows.append(
             FindingRow(
                 exception_id=exc.exception_id,
@@ -105,13 +116,9 @@ def build_report_data(session: Session, run_id: uuid.UUID) -> ReportData:
                 amount=amount or "",
                 related_invoice=exc.related_invoice_id or "",
                 related_transaction=exc.related_transaction_id or "",
-                narrative=narrative(
-                    exception_type=exc.exception_type,
-                    severity=exc.severity,
-                    amount=amount,
-                    explanation=exc.explanation,
-                    source_ids=[s.source_id for s in sources],
-                ),
+                narrative=text,
+                narrative_source=text_source,
+                narrative_model=model_label(llm) if text_source == "LLM" else "",
                 follow_up=follow_up(exc.exception_type),
                 sources=sources,
                 decisions=tuple(

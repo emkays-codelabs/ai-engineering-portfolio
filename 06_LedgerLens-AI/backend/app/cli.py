@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.database import create_db_engine, session_scope, to_libpq_dsn
 from app.graph.checkpointing import open_checkpointer
 from app.graph.nodes import GraphContext
+from app.llm import build_llm_client
 from app.repositories import reviews as review_repo
 from app.schemas.records import AccountingEntry
 from app.services import audit_run
@@ -180,7 +181,7 @@ def report(run_id: str, format: str = typer.Option("csv,pdf", "--format")) -> No
         with session_scope(engine) as s:
             artifacts = generate_audit_report(
                 s, uuid.UUID(run_id), formats=tuple(f.strip() for f in format.split(",")),
-                out_dir=settings.reports_dir,
+                out_dir=settings.reports_dir, llm=build_llm_client(settings),
             )  # fmt: skip
             for a in artifacts:
                 typer.echo(f"{a.format}: {a.file_path} sha256={a.sha256}")

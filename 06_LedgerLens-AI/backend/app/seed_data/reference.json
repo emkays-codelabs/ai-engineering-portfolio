@@ -1,0 +1,63 @@
+{
+  "vendor_master": [
+    "UNKNOWN CONSULTING"
+  ],
+  "accounting_entries": [
+    {
+      "entry_key": "ACC:INV-101:2026-04-02",
+      "invoice_id": "INV-101",
+      "vendor_name": "ACME OFFICE SYSTEMS",
+      "booked_total": "118000.00",
+      "booked_tax": "18000.00",
+      "entry_date": "2026-04-02"
+    },
+    {
+      "entry_key": "ACC:INV-102:2026-04-03",
+      "invoice_id": "INV-102",
+      "vendor_name": "PAPER & PENS CO",
+      "booked_total": "23600.00",
+      "booked_tax": "3600.00",
+      "entry_date": "2026-04-03"
+    },
+    {
+      "entry_key": "ACC:INV-103:2026-04-07",
+      "invoice_id": "INV-103",
+      "vendor_name": "TECHNOVA SERVICES",
+      "booked_total": "118000.00",
+      "booked_tax": "18000.00",
+      "entry_date": "2026-04-07"
+    },
+    {
+      "entry_key": "ACC:INV-104:2026-04-10",
+      "invoice_id": "INV-104",
+      "vendor_name": "METRO FACILITIES",
+      "booked_total": "47200.00",
+      "booked_tax": "7200.00",
+      "entry_date": "2026-04-10"
+    },
+    {
+      "entry_key": "ACC:INV-105:2026-04-22",
+      "invoice_id": "INV-105",
+      "vendor_name": "NORTHSTAR LOGISTICS",
+      "booked_total": "35400.00",
+      "booked_tax": "5400.00",
+      "entry_date": "2026-04-22"
+    },
+    {
+      "entry_key": "ACC:INV-106:2026-04-20",
+      "invoice_id": "INV-106",
+      "vendor_name": "BRIGHT CLOUD HOSTING",
+      "booked_total": "59000.00",
+      "booked_tax": "8000.00",
+      "entry_date": "2026-04-20"
+    },
+    {
+      "entry_key": "ACC:INV-107:2026-04-21",
+      "invoice_id": "INV-107",
+      "vendor_name": "PIXELWORKS DESIGN",
+      "booked_total": "29500.00",
+      "booked_tax": "4500.00",
+      "entry_date": "2026-04-21"
+    }
+  ]
+}

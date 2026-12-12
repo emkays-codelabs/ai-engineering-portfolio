@@ -47,12 +47,12 @@ LedgerLens AI/
 │       ├── cli.py                       # exists: Typer app with `db upgrade` and `db seed`; the other commands of docs/LLD.md section 13 are planned
 │       ├── database.py                  # exists (Phase 01): engine, session_scope, Alembic helpers
 │       ├── models.py                    # exists (Phase 01): 17 SQLAlchemy models
-│       ├── seed_data/seed.sql           # exists (Phase 01): LLD Appendix B
+│       ├── seed_data/                   # exists: seed.sql (Phase 01, LLD Appendix B), reference.json (Phase 10, vendor master and accounting entries for --reference)
 │       ├── config.py                    # exists: pydantic-settings; the only place that reads the environment
 │       ├── logging_config.py            # exists: structured JSON logging
 │       ├── agents/                      # nexus, docuvision, reconex, sentrix, taxora, auditra
 │       ├── graph/                       # exists (Phase 08): state, nodes, edges, builder, checkpointing, retry_policy
-│       ├── llm/                         # base (LLMClient), fake (FakeLLMClient), euri (EuriLLMClient, after verification)
+│       ├── llm/                         # exists (Phase 09): base (LLMClient), validation, fake, logged, euri (refusing stub, ADR-14)
 │       ├── extraction/                  # pymupdf_extractor, pdfplumber_extractor, vision, statement and invoice parsers
 │       ├── domain/                      # normalization, categorization, matching, duplicates, overpayment, anomalies, tax
 │       ├── tools/                       # the eight mandatory tools (no payment/refund tool)
@@ -65,7 +65,7 @@ LedgerLens AI/
 └── tests/                           # conftest.py; 45 tests (Phase 00 and Phase 01)
     ├── unit/                        # config, logging, domain rules, docuvision, anomalies, taxora, no-float guard
     ├── integration/                 # persistence, reconciliation, sentrix, auditra, graph (T-18), cli, dependency smoke (T-26); graph_runner.py, supplied_load.py
-    ├── graph/   oracle/             # empty (graph tests live in tests/integration/test_graph.py)
+    ├── graph/   oracle/             # empty (graph tests: integration/test_graph.py; oracle: integration/test_oracle.py)
     └── fixtures/malformed/          # generated malformed PDFs
 ```
 

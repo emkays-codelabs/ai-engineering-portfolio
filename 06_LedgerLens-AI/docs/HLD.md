@@ -292,10 +292,11 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-11 | BRD and PRD frozen; HLD, LLD, System Design and Final Tech Stack are living documents |
 | ADR-12 | Exception fingerprints name the subject; open findings refresh, closed findings freeze |
 | ADR-13 | Not-yet-loaded extraction output is kept in graph state (transient) |
+| ADR-14 | EURI capabilities stay unverified; the adapter refuses and templates are used |
 
 ## Implementation status
 
-Phases 00-08 are built: persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports, and the NEXUS graph with interrupt and resume. The LLM layer, the API and the frontend are not yet built.
+Phases 00-10 are built (the oracle passes end to end): persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports, and the NEXUS graph with interrupt and resume. The LLM layer exists with a refusing EURI adapter (ADR-14). The API and the frontend are not yet built.
 
 ## 11. Open items
 

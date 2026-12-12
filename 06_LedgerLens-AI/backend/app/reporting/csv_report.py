@@ -19,7 +19,7 @@ def _safe(value: str) -> str:
 COLUMNS = [
     "exception_id", "exception_type", "severity", "status", "amount_inr", "related_invoice",
     "related_transaction", "source_ids", "sources", "evidence_complete", "decisions", "narrative",
-    "follow_up",
+    "narrative_source", "narrative_model", "follow_up",
 ]  # fmt: skip
 
 
@@ -38,6 +38,8 @@ def write_csv(data: ReportData, path: Path) -> Path:
             "evidence_complete": "yes" if f.evidence_complete else "no",
             "decisions": " | ".join(f.decisions),
             "narrative": f.narrative,
+            "narrative_source": f.narrative_source,
+            "narrative_model": f.narrative_model,
             "follow_up": f.follow_up,
         }
         for f in data.findings

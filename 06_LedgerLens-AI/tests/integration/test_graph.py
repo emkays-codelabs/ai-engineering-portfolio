@@ -7,126 +7,26 @@ import os
 import subprocess
 import sys
 import uuid
-from datetime import date
 from pathlib import Path
 
 import pytest
-import supplied_data as sd
+from graph_support import PERIOD, decide_all, events, go, go_resume, reset_db  # noqa: E402,F401
 from pdf_factory import invoice_pdf, statement_pdf
 from sqlalchemy import select
 from supplied_load import INVOICE_PDF, STATEMENT_PDF
 
 from app.agents.docuvision import DocType, extract_document
 from app.database import session_scope
-from app.graph.builder import CANONICAL_EDGES, CANONICAL_NODES, build_graph
-from app.graph.checkpointing import open_checkpointer, setup_checkpoint_schema
-from app.graph.nodes import GraphContext
-from app.models import AuditException, ReportArtifact, WorkflowEvent
+from app.graph.builder import build_graph
+from app.graph.checkpointing import open_checkpointer
+from app.models import AuditException, ReportArtifact
 from app.repositories import reviews as review_repo
 from app.repositories import runs as run_repo
-from app.services.audit_run import resume_run, run_status, start_run
+from app.services.audit_run import run_status
 from app.services.review import submit_decision
 
 pytestmark = pytest.mark.integration
-PERIOD = (date(2026, 4, 1), date(2026, 4, 30))
 HERE = Path(__file__).parent
-
-
-@pytest.fixture
-def dsn(test_dsn):
-    return test_dsn
-
-
-@pytest.fixture
-def fresh(engine, dsn, tmp_path):
-    """Empty business tables for each test; returns a context factory."""
-    from sqlalchemy import text
-
-    with session_scope(engine) as s:
-        names = s.execute(
-            text("SELECT tablename FROM pg_tables WHERE schemaname='public'"
-                 " AND tablename <> 'alembic_version'")
-        ).scalars().all()  # fmt: skip
-        s.execute(text("TRUNCATE " + ", ".join(names) + " RESTART IDENTITY CASCADE"))
-    setup_checkpoint_schema(dsn)
-
-    def make(**kw):
-        base = dict(
-            engine=engine, reports_dir=tmp_path / "reports",
-            accounting_entries=sd.ACCOUNTING, vendor_master=["UNKNOWN CONSULTING"],
-        )  # fmt: skip
-        return GraphContext(**{**base, **kw})
-
-    return make
-
-
-def go(ctx, dsn, **kw):
-    with open_checkpointer(dsn) as saver:
-        return start_run(ctx, saver, statement=kw.pop("statement", STATEMENT_PDF),
-                         invoices=kw.pop("invoices", INVOICE_PDF),
-                         period_start=PERIOD[0], period_end=PERIOD[1], **kw)  # fmt: skip
-
-
-def go_resume(ctx, dsn, run_id):
-    with open_checkpointer(dsn) as saver:
-        return resume_run(ctx, saver, run_id)
-
-
-def events(engine, run_id):
-    with session_scope(engine) as s:
-        rows = s.execute(select(WorkflowEvent).where(WorkflowEvent.run_id == run_id)).scalars()
-        return [(e.node, e.status, e.detail) for e in rows]
-
-
-def test_graph_has_exactly_the_canonical_nodes_and_edges(fresh, engine, dsn):
-    with open_checkpointer(dsn) as saver:
-        drawn = build_graph(fresh(), saver).get_graph()
-    assert set(drawn.nodes) - {"__start__", "__end__"} == set(CANONICAL_NODES)
-    assert len(CANONICAL_NODES) == 14
-    edges = {(e.source, e.target) for e in drawn.edges}
-    assert edges <= CANONICAL_EDGES, sorted(edges - CANONICAL_EDGES)
-    required = {  # every canonical edge except the terminal-error ones must exist
-        e
-        for e in CANONICAL_EDGES
-        if e[1] != "completion_node" or e[0] in {"human_review_node", "report_generation_node"}
-    }
-    assert required <= edges, sorted(required - edges)
-    assert {(n, "completion_node") for n in CANONICAL_NODES if n != "completion_node"} <= edges
-
-
-def test_oracle_run_retries_once_then_stops_and_waits_for_review(fresh, engine, dsn):
-    """T-17 on the supplied data: attempt 0 UNRESOLVED, attempt 1 NO_PROGRESS."""
-    out = go(fresh(), dsn)
-    assert out.interrupted and out.status == "WAITING_FOR_REVIEW"
-    assert out.pending_items and all(i["item_type"] == "EXCEPTION" for i in out.pending_items)
-    with open_checkpointer(dsn) as saver:
-        graph = build_graph(fresh(), saver)
-        state = graph.get_state({"configurable": {"thread_id": str(out.run_id)}}).values
-    assert [(r["attempt"], r["outcome"]) for r in state["retry_log"]] == [
-        (0, "UNRESOLVED"), (1, "NO_PROGRESS")]  # fmt: skip
-    assert state["reconciliation_attempts"] == 1
-    assert state["retry_log"][0]["result_hash"] == state["retry_log"][1]["result_hash"]
-    ev = events(engine, out.run_id)
-    assert ("human_review_node", "INTERRUPTED", {"items": len(out.pending_items)}) in ev
-    with session_scope(engine) as s:
-        assert len(s.execute(select(AuditException)).scalars().all()) == 8
-
-
-def test_bound_zero_exhausts_without_a_retry(fresh, engine, dsn):
-    out = go(fresh(max_reconciliation_retries=0), dsn)
-    with open_checkpointer(dsn) as saver:
-        state = build_graph(fresh(), saver).get_state(
-            {"configurable": {"thread_id": str(out.run_id)}}).values  # fmt: skip
-    assert [r["outcome"] for r in state["retry_log"]] == ["EXHAUSTED"]
-    assert state["reconciliation_attempts"] == 0
-
-
-def decide_all(engine, out, decision="APPROVE", reviewer="Asha"):
-    with session_scope(engine) as s:
-        for item in out.pending_items:
-            submit_decision(s, run_id=out.run_id, item_type=item["item_type"], decision=decision,
-                            reviewer=reviewer, exception_id=item.get("exception_id"),
-                            match_id=item.get("match_id"))  # fmt: skip
 
 
 def test_resume_after_a_process_restart_completes_with_reports(fresh, engine, dsn, url, tmp_path):
@@ -386,3 +286,49 @@ def test_different_reference_data_is_a_different_run(fresh, engine, dsn, tmp_pat
                statement=s_pdf, invoices=i_pdf)  # fmt: skip
     assert same.reused and same.run_id == first.run_id
     assert not other.reused and other.run_id != first.run_id
+
+
+def _report_rows(session_engine, run_id):
+    import csv
+    import io
+
+    from app.models import ReportArtifact
+
+    with session_scope(session_engine) as s:
+        art = next(a for a in s.execute(select(ReportArtifact)).scalars() if a.format == "CSV")
+        text = Path(art.file_path).read_text(encoding="utf-8")
+    return list(csv.DictReader(io.StringIO(text)))
+
+
+def test_t20_pipeline_runs_with_a_fake_model_and_no_credentials(
+    fresh, engine, dsn, tmp_path, monkeypatch
+):
+    """T-20: no network, no EURI key; clean fixture completes with no review gate."""
+    from app.config import get_settings
+    from app.llm.fake import FakeLLMClient
+
+    monkeypatch.delenv("EURI_API_KEY", raising=False)
+    get_settings.cache_clear()
+    fake = FakeLLMClient()
+    ctx = fresh(accounting_entries=(), vendor_master=(), llm=fake)
+    out = go(ctx, dsn, statement=statement_pdf(tmp_path / "s.pdf"),
+             invoices=invoice_pdf(tmp_path / "i.pdf"))  # fmt: skip
+    assert out.status == "COMPLETED" and not out.interrupted
+    assert fake.calls == []  # a clean run has no findings, so no model call is needed
+    assert ctx.llm is fake
+
+
+def test_oracle_report_uses_validated_model_text_and_falls_back_when_invalid(fresh, engine, dsn):
+    from app.llm.euri import EuriLLMClient
+    from app.llm.fake import FakeLLMClient
+
+    for client, expected in [(FakeLLMClient(), "LLM"), (FakeLLMClient("invented_number"), "TEMPLATE"),
+                             (EuriLLMClient(), "TEMPLATE")]:  # fmt: skip
+        reset_db(engine)  # each pass is an independent run
+        ctx = fresh(llm=client)
+        out = go(ctx, dsn)
+        decide_all(engine, out)
+        go_resume(ctx, dsn, out.run_id)
+        rows = _report_rows(engine, out.run_id)
+        assert len(rows) == 8 and {r["narrative_source"] for r in rows} == {expected}
+        assert all(r["source_ids"] for r in rows)  # evidence is never dropped

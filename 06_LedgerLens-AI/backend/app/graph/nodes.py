@@ -29,6 +29,7 @@ from app.extraction.errors import ExtractionError
 from app.extraction.upload import validate_upload
 from app.graph.retry_policy import extraction_strategy, has_progress, retry_verdict
 from app.graph.state import RunState
+from app.llm import build_llm_client
 from app.repositories import documents as doc_repo
 from app.repositories import events as event_repo
 from app.repositories import exceptions as exception_repo
@@ -67,9 +68,11 @@ class GraphContext:
     reports_dir: Path = Path("reports")
     accounting_entries: Sequence[AccountingEntry] = ()
     vendor_master: Sequence[str] = ()
+    llm: Any | None = None  # an `LLMClient`, or None for templated text only
 
     @classmethod
     def from_settings(cls, engine: Engine, s: Settings, **overrides: Any) -> GraphContext:
+        overrides.setdefault("llm", build_llm_client(s))
         return cls(
             engine=engine,
             max_extraction_repairs=s.max_extraction_repairs,
@@ -327,7 +330,9 @@ def build_nodes(ctx: GraphContext) -> dict[str, Node]:
 
     def report_generation_node(state: RunState) -> dict[str, Any]:
         with session_scope(ctx.engine) as s:
-            artifacts = generate_audit_report(s, _run_id(state), out_dir=ctx.reports_dir)
+            artifacts = generate_audit_report(
+                s, _run_id(state), out_dir=ctx.reports_dir, llm=ctx.llm
+            )
             ids = [a.artifact_id for a in artifacts]
         return {"report_artifacts": ids}
 
