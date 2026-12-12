@@ -28,8 +28,22 @@ EURI behind `LLMClient` (ADR-16).
 - Legal-suffix variants such as "Private Limited" can score below it (3 of 6).
   Mitigation proposed, not built: normalise legal suffixes, after an oracle review.
 
+## Owner scope decision (12 December 2026)
+| Capability | Decision |
+|---|---|
+| Deterministic anomaly detection | Keep |
+| RapidFuzz | Keep |
+| Isolation Forest | Deferred |
+| scikit-learn | Not installed |
+| ML evaluation framework | Future scope (the harness built in ADR-18 stays) |
+| Model training on the synthetic sample | Not permitted |
+
+Reason: the deterministic detection is sufficient at this stage, and an experimental model cannot be
+meaningfully evaluated on the supplied synthetic data. A large dependency is not justified for it.
+
 ## Future scope (needs an owner decision and an ADR)
-- Isolation Forest advisory anomaly score (scikit-learn): off by default, advisory only, never alters
-  a finding, with feature explanations and an "unvalidated" label.
+- Isolation Forest advisory anomaly score (scikit-learn) is deferred. If it is revisited it must be
+  off by default, advisory only, never alter a finding, show feature explanations and an
+  "unvalidated" label, and be evaluated on real, reviewer-confirmed data first.
 - Drift monitoring on score distributions once real data exists.
 - Real, reviewer-confirmed labels to replace the synthetic set.

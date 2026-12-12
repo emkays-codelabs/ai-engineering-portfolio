@@ -214,7 +214,7 @@ If the owner wants these moved, record it as an ADR first.
 
 **Scope:** RapidFuzz behind `domain/similarity.py` with score, algorithm and confidence band in the fuzzy rationale; `backend/app/evaluation/` (harness and a synthetic labelled set); metric `qual.vendor_similarity`; `docs/ML_GOVERNANCE.md`.
 
-**Not in this phase:** the Isolation Forest (needs scikit-learn and its own explicit approval), legal-suffix normalisation (needs an oracle review), drift monitoring, real labelled data, spaCy.
+**Not in this phase:** the Isolation Forest (deferred by the owner on 12 December 2026; scikit-learn is not installed), legal-suffix normalisation (needs an oracle review), drift monitoring, real labelled data, spaCy.
 
 **Acceptance:** the oracle findings are unchanged; the harness reports INSUFFICIENT_DATA for too little data and never a zero or 100% from an empty denominator; a score never confirms a match.
 

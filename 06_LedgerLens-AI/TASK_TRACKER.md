@@ -60,7 +60,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | D-08 | **Resolved 07 Dec 2026**: Indian digit grouping (F-04), text-safe tokens approved (F-03). Open: vector logo, `.ico` favicon and icon set (F-05) must be supplied by the owner | P12 |
 | D-09 | Remove the seed-PDF defaults of `source_file` in `invoices` and `bank_transactions` (LLD Appendix A) so provenance can never be inherited silently. **Open** | P01 follow-up |
 | Metrics gaps | Grafana and a Prometheus compose profile, metric history, tool and extraction-method capture and ground-truth accuracy are not built (ADR-17) |
-| Part C remainder | Isolation Forest (needs scikit-learn and explicit approval), legal-suffix normalisation (needs an oracle review), drift monitoring and real labelled data are not built (ADR-18) |
+| Part C remainder | Isolation Forest (deferred by the owner; scikit-learn not installed), legal-suffix normalisation (needs an oracle review), drift monitoring and real labelled data are not built (ADR-18) |
 | Seven-sheet XLSX | Not drawn by a spreadsheet application (none installed); checked structurally with openpyxl |
 
 ## Phase 00 — Project Foundation
@@ -472,7 +472,7 @@ Status: **verified on 12 December 2026.** Built first, then tested as the owner 
 | P16-02 | Evaluation harness (confusion matrix, precision, recall, F1, INSUFFICIENT_DATA rule) and the synthetic `vendor-name-pairs` set (43 pairs) | Done |
 | P16-03 | Metric `qual.vendor_similarity` (kind EVAL) and a "scored on an invented test set" label on the Metrics page | Done |
 | P16-04 | ADR-18, `docs/ML_GOVERNANCE.md`, docs sync, `internal/Phase16` | Done |
-| P16-05 | Isolation Forest (scikit-learn) | Not started: needs explicit approval |
+| P16-05 | Isolation Forest (scikit-learn) | Deferred by owner decision (12 Dec 2026); not installed, not built |
 
 Results: `uv run python -m pytest tests -q -p no:cacheprovider`: **354 passed, 0 failed** (oracle findings unchanged under RapidFuzz); `npm run check`: tsc, eslint, **130 Vitest tests passed**, build clean; ruff clean. Evaluation on the synthetic set at 0.85: precision 0.8571, recall 0.8571, F1 0.8571 (tp 18, fp 3, tn 19, fn 3); weakest scenarios: `legal_suffix` 3 of 6 and `similar_but_distinct` 8 of 11.
 

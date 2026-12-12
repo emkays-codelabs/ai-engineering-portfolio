@@ -21,6 +21,6 @@ Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; ADR-11 changes the docume
 | [ADR-15](0015-reporting-v2-exposure-and-action-tracker.md) | Reporting v2: de-duplicated exposure model, XLSX, AI interpretation, finding-action tracker | Accepted |
 | [ADR-16](0016-euri-chat-adapter.md) | EURI chat adapter (explain, classify, rank) behind LLMClient; vision still refused; supersedes the refusal in ADR-14 | Accepted |
 | [ADR-17](0017-metrics-and-observability.md) | Metrics, alerts and observability computed from PostgreSQL; NOT_AVAILABLE instead of zero; optional Prometheus text | Accepted |
-| [ADR-18](0018-similarity-and-evaluation.md) | RapidFuzz similarity with provenance and confidence band; evaluation harness (synthetic set, INSUFFICIENT_DATA rule); Isolation Forest not added | Accepted |
+| [ADR-18](0018-similarity-and-evaluation.md) | RapidFuzz similarity with provenance and confidence band; evaluation harness (synthetic set, INSUFFICIENT_DATA rule); Isolation Forest deferred by the owner (scikit-learn not installed) | Accepted |
 
 Format: Status, Context, Decision, Consequences, Related. Change a decision by adding a new ADR that supersedes the old one; do not rewrite history.

@@ -19,7 +19,7 @@ Status: Accepted (owner approval "proceed to Part C" and "All approved", 12 Dec 
 - No model is trained. spaCy stays deferred.
 
 ## Not done (needs a decision)
-- **C4 Isolation Forest** (scikit-learn): not added. It needs its own explicit approval.
+- **C4 Isolation Forest** (scikit-learn): **deferred by owner decision, 12 Dec 2026.** scikit-learn is not installed. The existing deterministic anomaly detection is sufficient at this stage, and an experimental model cannot be meaningfully evaluated on the supplied synthetic data. Training on the synthetic sample is not permitted. The evaluation harness stays as a separate planned capability; revisit only with real labelled data and a new ADR.
 - Normalising legal suffixes (Pvt Ltd, Private Limited) before scoring would fix the weakest
   scenario found (recall on `legal_suffix`: 3 of 6), but it changes production matching and needs an
   oracle review, so it is a recommendation, not a change.
