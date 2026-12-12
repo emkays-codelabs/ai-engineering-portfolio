@@ -322,3 +322,5 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | P13-06 | Docker Compose for API and built frontend; clean-checkout run | Not started | T-37 |
 | P13-07 | Documentation consistency check of all docs against the as-built code; requirements check; portfolio sync | Not started | Final task; ADR-11; see PLAN §16 |
 | P13-08 | Final report; update `MEMORY.md`, README | Not started | |
+
+- Docs-sync pass after Phase 06 (12 Dec 2026): ADR-12 added; README, MEMORY, Project_Tree, LLD section 15, System_Design and Final_Tech_Stack aligned with Phases 00-06; 170 tests passed, ruff clean. Not closed: HLD/System_Design implementation-status notes land with Phase 07.

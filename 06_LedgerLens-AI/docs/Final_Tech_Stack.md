@@ -17,7 +17,7 @@
 | Package and environment manager | **uv** (`pyproject.toml` + committed `uv.lock`; environment `.venv`) | Decided |
 | Orchestration | LangGraph 1.x | Decided |
 | Agent framework integration | LangChain 1.x (tool wrappers, message types) | Decided |
-| Checkpointing | `langgraph-checkpoint-postgres` | Decided; package not yet installed |
+| Checkpointing | `langgraph-checkpoint-postgres` | Installed (`uv.lock`); smoke test passed; the `langgraph` schema is created by `ledgerlens db upgrade` |
 | LLM provider | Euron EURI API | Decided; **API details UNVERIFIED** (section 5) |
 | LLM client | OpenAI Python SDK behind our own `LLMClient` interface | Decided, subject to compatibility tests |
 | Interface | CLI-first MVP (Typer) | Decided |

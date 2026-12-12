@@ -958,7 +958,7 @@ Totals: 5 × `EXACT_REF_AMOUNT`, 1 × `PARTIAL_REF`, 2 × `REF_SURPLUS`, 3 × `N
 
 ## 15. Test design
 
-Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; the rest are **not yet run**.
+Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; T-nn for Phases 02-06 (domain rules, DOCUVISION, matching cascade and retry, SENTRIX, TAXORA) were run on 12 December 2026 as part of the 170-test suite (`uv run python -m pytest tests -q`: 170 passed). The graph, review, report, API and end-to-end oracle tests (Phases 07-10) are **not yet run**.
 
 | ID | Test | Traces to |
 |---|---|---|

@@ -97,7 +97,7 @@ Design principles: deterministic calculation, evidence-backed conclusions, human
 ```mermaid
 flowchart LR
   subgraph Host["Developer machine"]
-    UV["uv + .venv, Python 3.12.x"] --> APP["ledgerlens CLI (placeholder)"]
+    UV["uv + .venv, Python 3.12.x"] --> APP["ledgerlens CLI (db commands)"]
     APP -->|"127.0.0.1:5433"| PG
     APP --> FILES["data/ and reports/ (git-ignored)"]
   end
@@ -425,7 +425,7 @@ Done: Phase 00 (settings, logging, pytest and ruff setup, T-26, test database, b
 
 Not done: all application logic, migrations, the other 26 tests, EURI verification, calibration of numeric defaults, PostgreSQL image-tag pinning, rendering check of the Mermaid diagrams.
 
-The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-10) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
+The roadmap is in [`PLAN.md`](PLAN.md) (Phases 00-13) and task status is in [`TASK_TRACKER.md`](TASK_TRACKER.md). The staged roadmap below is the intended order:
 
 ```mermaid
 flowchart LR
@@ -447,7 +447,7 @@ LedgerLens AI/
 ├── README.md            this file
 ├── MEMORY.md            durable project decisions and honest status
 ├── Project_Tree.md      planned structure of the full project
-├── PLAN.md              implementation roadmap, Phases 00-10
+├── PLAN.md              implementation roadmap, Phases 00-13
 ├── TASK_TRACKER.md      task-level status for PLAN.md
 ├── .env.example         placeholders only (copy to .env; never commit .env)
 ├── .gitignore
@@ -455,7 +455,7 @@ LedgerLens AI/
 ├── pyproject.toml       project `ledgerlens`, Python >=3.12,<3.13, uv_build
 ├── uv.lock
 ├── docker-compose.yml   PostgreSQL 17.12 (host port 5433), frontend, and a `backend` profile
-├── backend/app/         Python package (config, logging, database, models, repositories, CLI `db` commands; other packages are skeletons)
+├── backend/app/         Python package (config, logging, database, models, repositories, CLI `db` commands; domain, schemas, extraction, tools and the DOCUVISION, RECONEX, SENTRIX and TAXORA agents (Phases 02-06); AUDITRA, graph, llm, reporting and api are still skeletons)
 ├── backend/Dockerfile   backend image (Python 3.12, uv)
 ├── frontend/            React prototype with demo data (`npm run dev`) and its Dockerfile
 ├── assets/branding/     brand assets, source of truth (logo variants)
@@ -468,7 +468,7 @@ LedgerLens AI/
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 
-The `tests/`, `alembic/` and `backend/app/` sub-packages exist as empty skeletons (docstring-only modules, no logic); see [`Project_Tree.md`](Project_Tree.md).
+Phases 00-06 are implemented and tested (170 tests). The `agents/auditra.py`, `graph/`, `llm/`, `reporting/` and `api/` packages are still skeletons until Phases 07-11; see [`Project_Tree.md`](Project_Tree.md).
 
 [Back to top](#ledgerlens-ai)
 

@@ -704,7 +704,7 @@ As `BRD.md` §9. The design is implemented when all nine criteria hold and the o
 
 1. EURI: chat endpoint and payload, auth, model ids, vision input, PDF input, JSON mode — UNVERIFIED.
 2. Python 3.12.x with LangGraph PostgreSQL checkpointer, SQLAlchemy and psycopg — ad hoc smoke test passed on 06 Dec 2026; the T-26 repository test is written and passed (12 repository tests passed on 06 Dec 2026).
-3. Checkpointer in the `langgraph` schema — works through the connection `search_path` option (smoke test); not yet shown with the 14-node graph.
+3. Checkpointer in the `langgraph` schema — works through the connection `search_path` option (smoke test); to be exercised with the 14-node graph in Phase 08.
 4. PostgreSQL image tag — pinned to `postgres:17.12` (owner decision D-02, 07 Dec 2026).
 5. Numeric defaults (tolerances, windows, thresholds, severities) — uncalibrated.
 6. Which model, if any, is enabled for narratives in the demo.

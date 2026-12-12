@@ -18,7 +18,7 @@ LedgerLens AI/
 ├── Project_Tree.md                  # exists: this file (repository structure)
 ├── frontend/                        # exists: React + Vite + TypeScript prototype with demo data (Phase 12 in progress)
 ├── assets/branding/                 # exists: source of truth for brand assets (README.md + 5 PNG variants)
-├── PLAN.md                          # exists: 10-phase implementation roadmap (Phases 00-10)
+├── PLAN.md                          # exists: 14-phase implementation roadmap (Phases 00-13)
 ├── TASK_TRACKER.md                  # exists: task-level tracking for PLAN.md
 ├── adr/                             # exists: architecture decision records ADR-01..ADR-09 (README.md index)
 ├── MEMORY.md                        # exists: durable project decisions
@@ -103,14 +103,14 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `MEMORY.md`, `README.md`, `Project_Tree.md`, `PLAN.md`, `TASK_TRACKER.md`, `assets/branding/` | exists |
 | `.git/` | exists, no commits yet |
 | `.venv/` | local, git-ignored |
-| `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` is a placeholder) |
+| `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` holds the `db` commands) |
 | `backend/app/extraction/`, `agents/docuvision.py`, `tools/bank_statement.py`, `tools/invoice_extraction.py`, `services/ingestion.py`, `tests/fixtures/pdf_factory.py` | exist and are tested (Phase 03) |
 | `backend/app/tools/{database_loader,transaction_matching,record_mapping}.py`, `agents/reconex.py`, `tests/integration/test_reconciliation.py` | exist and are tested (Phase 04) |
 | `backend/app/domain/anomalies.py`, `agents/{sentrix,taxora}.py`, `tools/{duplicate_detection,suspicious_transaction,tax_calculation}.py` | exist and are tested (Phases 05-06) |
 | `internal/Phase0` ... `internal/PhaseN` (one folder per phase, four .md files each: explainer, system-design evolution, infra evolution, interview Q&A; Phases 00-06 exist) | exists |
 | `backend/app/domain/` (money, similarity, normalization, categorization, matching, duplicates, overpayment, tax, validators), `backend/app/schemas/` (enums, common, records, findings, llm), `tests/fixtures/supplied_data.py` | exist and are tested (Phase 02) |
 | `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
-| `data/`, `reports/`, other `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`); no extraction, repository-driven reconciliation or agent logic yet |
+| `data/`, `reports/`, other `backend/app/` sub-packages | `data/` and `reports/` are empty until Phase 07 and 10; AUDITRA, graph, llm, reporting and api sub-packages are still skeletons. Phases 02-06 modules (domain, schemas, extraction, tools, DOCUVISION/RECONEX/SENTRIX/TAXORA agents) exist. `tests/integration/supplied_load.py` loads the supplied PDFs. ADR-12 is in `adr/` |
 
 ---
 
