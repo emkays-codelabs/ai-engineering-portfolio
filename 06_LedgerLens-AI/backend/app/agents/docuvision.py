@@ -16,9 +16,9 @@ from pathlib import Path
 from app.domain.validators import validate_invoice_total, validate_statement_balance
 from app.extraction import pdfplumber_extractor, pymupdf_extractor
 from app.extraction.errors import ExtractionError
+from app.extraction.upload import validate_upload
 from app.schemas.findings import ValidationIssue
 from app.schemas.records import BankTransaction, Invoice, StatementHeader
-from app.services.ingestion import validate_upload
 from app.tools.bank_statement import read_bank_statement
 from app.tools.invoice_extraction import extract_invoice_data
 

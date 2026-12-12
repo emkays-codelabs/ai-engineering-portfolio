@@ -320,7 +320,7 @@ Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment exec
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 07 on.
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), AUDITRA review (ranking, evidence check, review queue), human decisions that alone resolve a finding, and CSV and PDF audit reports (Phase 07), and the 14-node LangGraph workflow with PostgreSQL checkpoints, interrupt and resume, and the `run`, `status`, `review`, `resume` and `report` commands (Phase 08), and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 07 on.
 
 Windows PowerShell, from the repository root:
 
@@ -468,7 +468,7 @@ LedgerLens AI/
 └── material/            read-only assignment pack (PDFs, seed SQL, README.txt)
 ```
 
-Phases 00-07 are implemented and tested (185 tests). The `graph/`, `llm/` and `api/` packages are still skeletons until Phases 08-11; see [`Project_Tree.md`](Project_Tree.md).
+Phases 00-08 are implemented and tested (202 tests). The `llm/` and `api/` packages are still skeletons until Phases 09-11; see [`Project_Tree.md`](Project_Tree.md).
 
 [Back to top](#ledgerlens-ai)
 

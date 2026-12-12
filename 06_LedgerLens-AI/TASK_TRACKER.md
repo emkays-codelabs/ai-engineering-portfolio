@@ -261,15 +261,29 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P08-01 | Graph state | Not started | `LLD.md` §3 |
-| P08-02 | The 14 canonical nodes | Not started | |
-| P08-03 | Conditional edges of §4.2, none to undefined nodes | Not started | |
-| P08-04 | Repair cycle bound | Not started | T-25 |
-| P08-05 | `retry_decision_node`: changed inputs, `result_hash`, no-progress | Not started | T-17 |
-| P08-06 | `human_review_node`: interrupt and resume | Not started | T-18 |
-| P08-07 | PostgreSQL checkpointer wiring; resume after restart | Not started | T-18 |
-| P08-08 | CLI: `run`, `status`, `review list`, `review submit`, `resume`, `report` | Not started | |
-| P08-09 | Workflow events; terminal `FAILED` routing; code, diagram and docs list the same graph | Not started | |
+| P08-01 | Graph state | Done | `graph/state.py`; `extracted` is transient (ADR-13) |
+| P08-02 | The 14 canonical nodes | Done | `graph/nodes.py`, `graph/builder.py` `CANONICAL_NODES` |
+| P08-03 | Conditional edges of §4.2, none to undefined nodes | Done | `graph/edges.py`, `CANONICAL_EDGES`; test asserts required edges present and no extras |
+| P08-04 | Repair cycle bound | Done | `graph/retry_policy.py` `can_repair`; `test_repair_cycle_then_human_review_then_correction`. T-25 (repair part) |
+| P08-05 | `retry_decision_node`: changed inputs, `result_hash`, no-progress | Done | supplied data: attempt 0 UNRESOLVED, attempt 1 NO_PROGRESS; bound 0 gives EXHAUSTED. T-17 |
+| P08-06 | `human_review_node`: interrupt and resume | Done | loops until every gated item is decided; wrong-gate decisions ignored |
+| P08-07 | PostgreSQL checkpointer wiring; resume after restart | Done | `open_checkpointer`; subprocess test `graph_runner.py`. T-18 |
+| P08-08 | CLI: `run`, `status`, `review list`, `review submit`, `resume`, `report` | Done | `cli.py`; `--reference` JSON supplies vendor master and accounting entries (D-10) |
+| P08-09 | Workflow events; terminal `FAILED` routing; code, diagram and docs list the same graph | Done | `instrument`; abort reason `REVIEWER_ABORT` in the completion event |
+
+**Phase 08 review (12 Dec 2026, `code-reviewer` agent, static):** 12 findings, re-checked by me. Fixed: a decision counted at the wrong gate (now bound to the gate kind; CORRECT needs a waiting run; an exception must belong to the run); config hash ignored reference data and thresholds; resume and status lacked `--reference`; a reviewer investigation could repeat identical parameters (now only while unused parameters remain); `human_review_node` and `completion_node` were not wrapped (now wrapped; completion forces FAILED); RESUMED event could repeat; `graph` imported a service (upload validation moved to `extraction/upload.py`, `services/ingestion.py` re-exports); abort reason not recorded; weak tests (attempt parameters, required edges, router unit tests, wrong-gate, reference-data run identity, CLI `run`/`status`). Documented, not fixed: transient `extracted` state (ADR-13).
+
+**Phase 08 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 215 passed; `uv run python -m ruff check .` clean. One run took 447 s while the machine was busy; the re-run took 34 s (215 passed). Mutations (each -> red, restored with `cmp`): previous hash dropped in the retry decision; partial decisions counted as complete; ABORT routed to the report; gate-kind filter removed; vendor master dropped from the run fingerprint.
+
+**Items not closed (Phase 08)**
+
+| Item | Description |
+|---|---|
+| Reference data after restart | Reference data (vendor master, accounting entries) is not stored; `resume` and `status` need the same `--reference`. Phase 10 decides its permanent home (D-10) |
+| Replay events | After a crash replay, SUCCEEDED or INTERRUPTED events may repeat (history only; state and rows stay correct) |
+| `extracted` in checkpoints | Document data is stored in the `langgraph` schema until the run ends (ADR-13); clearing it after load is a possible hardening |
+| Reviewer investigation | Only runs when an unused parameter set remains; otherwise the decision proceeds to the report |
+| Not-wired LLM | `audit_review_node` uses the templated narrative; the optional LLM wording is Phase 09 |
 
 ## Phase 09 — EURI & System Integration
 

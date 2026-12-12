@@ -7,6 +7,9 @@ The SQL itself lives in `repositories/checkpoint_admin.py`.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 import psycopg
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg.rows import dict_row
@@ -39,3 +42,12 @@ def drop_checkpoint_schema(dsn: str, *, confirm: bool = False) -> None:
             "dropping the checkpoint schema deletes every resume point; pass confirm=True"
         )
     checkpoint_admin.drop_schema(dsn)
+
+
+@contextmanager
+def open_checkpointer(dsn: str) -> Iterator[PostgresSaver]:
+    """A PostgreSQL checkpointer on its own connection, scoped to the `langgraph` schema."""
+    with psycopg.connect(
+        dsn, autocommit=True, row_factory=dict_row, options=f"-c search_path={SCHEMA}"
+    ) as conn:
+        yield PostgresSaver(conn)

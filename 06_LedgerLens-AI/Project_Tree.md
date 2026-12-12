@@ -51,7 +51,7 @@ LedgerLens AI/
 │       ├── config.py                    # exists: pydantic-settings; the only place that reads the environment
 │       ├── logging_config.py            # exists: structured JSON logging
 │       ├── agents/                      # nexus, docuvision, reconex, sentrix, taxora, auditra
-│       ├── graph/                       # state, nodes, edges, builder, checkpointing, retry_policy
+│       ├── graph/                       # exists (Phase 08): state, nodes, edges, builder, checkpointing, retry_policy
 │       ├── llm/                         # base (LLMClient), fake (FakeLLMClient), euri (EuriLLMClient, after verification)
 │       ├── extraction/                  # pymupdf_extractor, pdfplumber_extractor, vision, statement and invoice parsers
 │       ├── domain/                      # normalization, categorization, matching, duplicates, overpayment, anomalies, tax
@@ -63,9 +63,9 @@ LedgerLens AI/
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep
 └── tests/                           # conftest.py; 45 tests (Phase 00 and Phase 01)
-    ├── unit/                        # test_config.py, test_logging_config.py
-    ├── integration/                 # test_dependency_smoke.py (T-26), smoke_graph.py
-    ├── graph/   oracle/             # empty
+    ├── unit/                        # config, logging, domain rules, docuvision, anomalies, taxora, no-float guard
+    ├── integration/                 # persistence, reconciliation, sentrix, auditra, graph (T-18), cli, dependency smoke (T-26); graph_runner.py, supplied_load.py
+    ├── graph/   oracle/             # empty (graph tests live in tests/integration/test_graph.py)
     └── fixtures/malformed/          # generated malformed PDFs
 ```
 

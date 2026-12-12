@@ -69,6 +69,9 @@ reviewer_investigations: int
 exception_ids: list[int]         tax_difference_ids: list[int]
 pending_review_items: list[ReviewItem]
 review_decisions: list[ReviewDecision]
+extracted: dict                  # transient, pre-load records as JSON (ADR-13)
+files: dict                      # input paths
+decisions_consumed: int          # how many stored decisions the graph has used
 report_artifacts: list[ReportArtifact]
 ```
 
@@ -284,6 +287,8 @@ flowchart TD
 Decision validity by item type: `APPROVE`, `REJECT` and `REQUEST_MORE_EVIDENCE` apply to `EXCEPTION` and `MATCH_CANDIDATE` items; `CORRECT` applies only to `EXTRACTION_FAILURE` items; `ABORT` applies to any item. The CLI rejects any other combination. On a `MATCH_CANDIDATE` item `APPROVE` sets the match's `review_status` to `ACCEPTED` and `REJECT` to `REJECTED`; this is a recorded decision, not a ledger change.
 
 Completion status: `COMPLETED` when no exception is `OPEN`/`UNDER_REVIEW`; `COMPLETED_WITH_OPEN_ITEMS` when some remain; `FAILED` on terminal error or abort. Report generation never changes an exception's status.
+
+**Implementation notes (Phase 08).** `graph/builder.py` holds `CANONICAL_NODES` and `CANONICAL_EDGES`; every unconditional edge is a conditional edge that also routes a run with an `error` to `completion_node` (the terminal-error edge). State holds ids, counters, hashes and statuses; `extracted` (JSON of records not yet loaded) is the one transient exception so a human correction resumes from the checkpoint. Repair needs budget, an untried strategy (PyMuPDF then pdfplumber), a changed error signature and no human correction in place. `human_review_node` records its WAITING_FOR_REVIEW status and INTERRUPTED event only once, calls `interrupt()` in a loop until every gated item has a decision (or an ABORT, or for an extraction failure a CORRECT arrives), then consumes the decisions recorded after `decisions_consumed`. Gated items: HIGH findings, findings with an evidence gap, PENDING matches. A reviewer investigation runs one further attempt with the widest parameters; with unchanged data its hash is unchanged and the outcome is NO_PROGRESS. Accounting entries and the vendor master enter through `GraphContext`, not state (D-10). `start_run` returns the finished run for identical inputs unless `force_new`.
 
 ### 4.3 Checkpointing, interrupt and resume
 
@@ -960,7 +965,7 @@ Totals: 5 × `EXACT_REF_AMOUNT`, 1 × `PARTIAL_REF`, 2 × `REF_SURPLUS`, 3 × `N
 
 ## 15. Test design
 
-Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; T-nn for Phases 02-06 (domain rules, DOCUVISION, matching cascade and retry, SENTRIX, TAXORA) were run on 12 December 2026 as part of the 170-test suite (`uv run python -m pytest tests -q`: 170 passed). T-27 (report artifacts, review lifecycle) ran in Phase 07 (185 tests passed). The graph, API and end-to-end oracle tests (Phases 08-10) are **not yet run**.
+Assignment minimum is eight tests including edge cases and a malformed input. This design defines 27. Status: T-26 (06 December 2026) and the persistence part of T-19 (12 December 2026) have been run and passed; T-nn for Phases 02-06 (domain rules, DOCUVISION, matching cascade and retry, SENTRIX, TAXORA) were run on 12 December 2026 as part of the 170-test suite (`uv run python -m pytest tests -q`: 170 passed). T-27 (report artifacts, review lifecycle) ran in Phase 07; T-17 (retry bound and no-progress, graph level), T-18 (interrupt and resume in a new process) and the repair part of T-25 ran in Phase 08 (202 tests passed). The LLM, end-to-end oracle and API tests (Phases 09-11) are **not yet run**.
 
 | ID | Test | Traces to |
 |---|---|---|

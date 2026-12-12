@@ -290,10 +290,12 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-09 | Python 3.12.x with uv and a `.venv` |
 | ADR-10 | Full-stack product: FastAPI API (Phase 11) and React frontend (Phase 12); CLI stays an optional utility |
 | ADR-11 | BRD and PRD frozen; HLD, LLD, System Design and Final Tech Stack are living documents |
+| ADR-12 | Exception fingerprints name the subject; open findings refresh, closed findings freeze |
+| ADR-13 | Not-yet-loaded extraction output is kept in graph state (transient) |
 
 ## Implementation status
 
-Phases 00-07 are built: persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports. NEXUS (graph), the LLM layer, the API and the frontend are not yet built.
+Phases 00-08 are built: persistence, domain rules, DOCUVISION, RECONEX, SENTRIX, TAXORA, AUDITRA review and reports, and the NEXUS graph with interrupt and resume. The LLM layer, the API and the frontend are not yet built.
 
 ## 11. Open items
 
