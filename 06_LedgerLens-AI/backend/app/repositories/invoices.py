@@ -6,11 +6,12 @@ import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AccountingEntry, AuditRunDocument, Invoice, SourceDocument, Vendor
+from app.models import AccountingEntry, Invoice, Vendor
+from app.repositories import documents as doc_repo
 from app.repositories._common import InsertResult, insert_idempotent
 
 
@@ -46,36 +47,48 @@ def list_vendor_names(session: Session) -> list[str]:
     return list(session.execute(select(Vendor.vendor_name).order_by(Vendor.vendor_id)).scalars())
 
 
-def list_invoices_with_vendor(session: Session) -> list[tuple[Invoice, str]]:
+def list_invoices_with_vendor(
+    session: Session, run_id: uuid.UUID | None = None
+) -> list[tuple[Invoice, str]]:
+    """All invoices with their vendor name, or those loaded from the documents of `run_id`.
+
+    A run with no attached documents (direct service use, seed data) is not narrowed.
+    """
     stmt = (
         select(Invoice, Vendor.vendor_name)
         .join(Vendor, Vendor.vendor_id == Invoice.vendor_id)
         .order_by(Invoice.invoice_id)
     )
+    if run_id is not None:
+        ids = doc_repo.run_document_ids(session, run_id)
+        if ids:
+            stmt = stmt.where(Invoice.source_document_id.in_(ids))
     return [(inv, name) for inv, name in session.execute(stmt).all()]
 
 
-def list_invoices_for_run(session: Session, run_id: uuid.UUID) -> list[tuple[Invoice, str]]:
-    """Invoices loaded from the documents attached to this run."""
-    stmt = (
-        select(Invoice, Vendor.vendor_name)
-        .join(Vendor, Vendor.vendor_id == Invoice.vendor_id)
-        .where(
-            Invoice.source_file.in_(
-                select(SourceDocument.file_name)
-                .join(
-                    AuditRunDocument,
-                    AuditRunDocument.source_document_id == SourceDocument.source_document_id,
+def link_invoices_to_document(session: Session, keys: Sequence[str], document_id: int) -> int:
+    """Fill a missing document link on stored invoices (see `transactions.link_to_document`)."""
+    if not keys:
+        return 0
+    result = session.execute(
+        update(Invoice)
+        .where(Invoice.source_record_key.in_(keys), Invoice.source_document_id.is_(None))
+        .values(source_document_id=document_id)
+    )
+    return result.rowcount
+
+
+def list_accounting_entries(
+    session: Session, run_id: uuid.UUID | None = None
+) -> list[AccountingEntry]:
+    """Booked entries, or those of the invoices that belong to `run_id`."""
+    stmt = select(AccountingEntry).order_by(AccountingEntry.entry_id)
+    if run_id is not None:
+        ids = doc_repo.run_document_ids(session, run_id)
+        if ids:
+            stmt = stmt.where(
+                AccountingEntry.invoice_id.in_(
+                    select(Invoice.invoice_id).where(Invoice.source_document_id.in_(ids))
                 )
-                .where(AuditRunDocument.run_id == run_id)
             )
-        )
-        .order_by(Invoice.invoice_id)
-    )
-    return [(inv, name) for inv, name in session.execute(stmt).all()]
-
-
-def list_accounting_entries(session: Session) -> list[AccountingEntry]:
-    return list(
-        session.execute(select(AccountingEntry).order_by(AccountingEntry.entry_id)).scalars()
-    )
+    return list(session.execute(stmt).scalars())

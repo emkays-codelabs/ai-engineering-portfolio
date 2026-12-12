@@ -23,8 +23,8 @@ def _differs(existing: Any, row: Mapping[str, Any], key: str) -> bool:
         if name == key:
             continue
         current = getattr(existing, name)
-        if name == "record_hash" and current is None:
-            continue
+        if name in ("record_hash", "source_document_id") and current is None:
+            continue  # a missing hash or document link is filled later, never a content change
         if isinstance(current, str):
             current = current.rstrip()  # CHAR(n) columns are space padded
         if current != value:

@@ -64,6 +64,17 @@ def append_decision(
     return row
 
 
+def list_decisions_for_exceptions(
+    session: Session, exception_ids: list[int]
+) -> list[ReviewDecision]:
+    """Every recorded decision on these findings, from any run: a finding's status may come
+    from a decision made in an earlier run, and the report must show it."""
+    if not exception_ids:
+        return []
+    stmt = select(ReviewDecision).where(ReviewDecision.exception_id.in_(exception_ids))
+    return list(session.execute(stmt.order_by(ReviewDecision.review_decision_id)).scalars())
+
+
 def list_decisions(session: Session, run_id: uuid.UUID) -> list[ReviewDecision]:
     stmt = select(ReviewDecision).where(ReviewDecision.run_id == run_id)
     return list(session.execute(stmt.order_by(ReviewDecision.review_decision_id)).scalars())

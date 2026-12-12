@@ -59,6 +59,9 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 | D-07 | Access control for the web app: simple recorded reviewer name and `127.0.0.1` binding (recorded in ADR-10). Login and roles are future scope. **Confirmed by owner 07 Dec 2026** | P11-07 |
 | D-08 | **Resolved 07 Dec 2026**: Indian digit grouping (F-04), text-safe tokens approved (F-03). Open: vector logo, `.ico` favicon and icon set (F-05) must be supplied by the owner | P12 |
 | D-09 | Remove the seed-PDF defaults of `source_file` in `invoices` and `bank_transactions` (LLD Appendix A) so provenance can never be inherited silently. **Open** | P01 follow-up |
+| Metrics gaps | Grafana and a Prometheus compose profile, metric history, tool and extraction-method capture and ground-truth accuracy are not built (ADR-17) |
+| Part C | RapidFuzz, evaluation harness and optional ML wait for the owner's approval |
+| Seven-sheet XLSX | Not drawn by a spreadsheet application (none installed); checked structurally with openpyxl |
 
 ## Phase 00 — Project Foundation
 
@@ -304,7 +307,7 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | Item | Description |
 |---|---|
-| EURI verification | Chat, vision, PDF input, JSON mode, model ids unverified; needs a key and a controlled test (owner) |
+| EURI verification | Chat adapter is built (ADR-16) but its live behaviour is unconfirmed: no `EURI_API_KEY` was visible to the app. Vision, PDF input and pricing stay unverified and refused |
 | Unused validators | `validate_extraction`, `validate_classification` and `validate_ranking` have no production caller yet |
 | Number reuse | A number present in the facts can be reused with a different meaning in model text; the reviewer sees the sources and the template remains the default |
 
@@ -407,31 +410,70 @@ Results (12 Dec 2026):
 - T-35: `tests/integration/test_browser_journey.py` runs Playwright (Chromium) against a built web app and a real API on the test database: reviewer name, upload of the supplied PDFs, 8 findings, tax page `₹1,000.00`, 8 approvals, continue, completed, CSV and PDF downloads. A second test, `test_e2e_server.py`, runs the same journey over real HTTP without a browser. Both went red when `TAX_TOLERANCE_INR=2000` removed a finding.
 - T-36: `tests/integration/test_security.py` (7 checks: no secret-looking values in tracked files, `.env` and keys ignored, all published ports on 127.0.0.1, loopback API defaults, no payment surface, generic 500 body, upload names confined). `pip-audit` on the exported lock: 4 findings, all `orjson 3.13.0` (PYSEC-2026-4403 to 4406), a transitive dependency of LangGraph and LangChain with no fixed version published. `npm audit`: 0 vulnerabilities.
 - T-37: `docker compose up -d --build` built and started PostgreSQL, the one-shot migration, the API (port 8001) and the web app (port 8080); the full demo (upload, 8 findings, tax 1000.00, 8 decisions, resume, completed, CSV and PDF) ran through the containers. Clean-checkout run (12 Dec 2026): `git clone` of the committed repository into a new folder, then `uv sync --frozen` (CLI starts, 165 unit tests passed, ruff clean), `npm ci` and `npm run check` (75 tests passed, build ok), and `docker build` of the backend and frontend images from that clone (both built). The database-backed tests were not re-run in the clone because they need your `.env`.
-- Suites: `uv run python -m pytest tests -q` and `npm run check` (75 Vitest tests); see the final report for the last counts.
+- Closing round (12 Dec 2026, owner asked to close every item that does not need the owner):
+  - Engine scope: records carry `source_document_id`; `list_transactions`, `list_invoices_with_vendor`, `list_accounting_entries` take `run_id`; RECONEX, SENTRIX, TAXORA and the reads pass it. Migration `0003` backfills old rows only when one registered document carries the file name. Tests: same file name in two runs stays apart (mutation: scoping disabled -> red); backfill links the unique match and skips an ambiguous name (mutation: guard `= 1` to `>= 1` -> red).
+  - Run robustness: `claim_for_resume` (atomic update) replaces the in-process set; a transient resume fault returns a paused run to `WAITING_FOR_REVIEW`, anything else is `FAILED`; startup sweep `fail_unfinished_runs`. The human-review node no longer records a second INTERRUPTED event or hands the run back to WAITING while it is being resumed. Mutations (claim always true, sweep ignoring RUNNING) -> red.
+  - Extraction-failure review in the web app: `review-items` lists `EXTRACTION_FAILURE` while the run waits at that gate; Human Review shows the validation issues and offers Submit correction (JSON) and Abort run.
+  - API hardening: domain errors `NotFound`/`RuleViolation`; stream-time body cap (`api/limits.py`); Windows device names refused; `application/x-pdf` accepted; `reference_loaded` in `/settings`; validated LLM narratives cached per client; decisions on a run not waiting for review refused. Each has a test; mutations on the cache, device-name check, body cap and status check -> red.
+  - Frontend: Modal focus trap, focus restore and no backdrop dismissal for forms; bell menu `aria-expanded`, Escape and outside click; clickable rows answer Space and mark `aria-current`; screens are lazy-loaded (main chunk 349 kB, no size warning); new tests for Anomalies, Audit Findings, Audit Runs, LiveData, the extraction review, Modal, DataTable and the bell. Mutations on focus restore, Tab wrap, Space key, extraction actions, Escape and the payload pass-through -> red.
+  - Results: `uv run python -m pytest tests -q` 299 passed; `npm run check` 99 Vitest tests passed and the build is clean; ruff clean.
+- Suites: `uv run python -m pytest tests -q` (299 passed) and `npm run check` (99 Vitest tests).
 
-### Items not closed (Phase 13 and the whole project)
+## Phase 14 — Reporting v2 (ADR-15, Part A)
+
+Status: **verified on 12 December 2026.** Built first, then tested as the owner asked.
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P14-01 | Assessment, plan, ADR-15 accepted, Part A design | Done | `docs/plans/` |
+| P14-02 | `openpyxl`; migrations 0004 (actions) and 0005 (XLSX format check); action repository and service | Done | |
+| P14-03 | `domain/exposure.py` (no double counting) | Done | oracle: payment-side 177,000.00; sum of finding amounts 408,100.00; 2 overlaps |
+| P14-04 | `ReportData` v2, `labels`, `interpretation` (deterministic plus optional validated, cached overview) | Done | |
+| P14-05 | PDF rewrite and charts | Done | rendered and inspected, 11 pages |
+| P14-06 | XLSX workbook (6 sheets, native charts, filters, validation, deterministic bytes) | Done | structure inspected with openpyxl; no spreadsheet application available to draw it |
+| P14-07 | API (XLSX, actions), OpenAPI snapshot, frontend Reports and actions panel | Done | |
+| P14-08 | Tests: `tests/unit/test_exposure.py` (6), `tests/integration/test_reports_v2.py` (12); four older tests updated | Done | |
+| P14-09 | Verification | Done | see results |
+| P14-10 | Docs: LLD, System_Design, API_CONTRACT, USER_GUIDE, `internal/Phase14`, README, MEMORY, PLAN, Project_Tree, `.env.example`, `CLAUDE.md` (owner-approved edit) | Done | |
+
+Results (12 Dec 2026):
+- Focused: exposure 6 passed; reports v2 12 passed; `test_auditra`, `test_persistence`, `test_env_example` and the wrong-gate `test_graph` test 46 passed.
+- First full backend run: 317 passed, 4 failed. Causes: three tests still expected XLSX to be unsupported (two in `test_api.py`, one in `test_cli.py`; now `docx`); the narrative-cache test counted model calls and the new report overview added uncached calls (now cached, and the test asserts that a second report adds none); my XLSX determinism test caught that openpyxl stamps a fresh `modified` time (fixed in the zip rewrite).
+- Defects found earlier by tests and rendering and fixed: the database check rejected `XLSX` (migration 0005); the management-decisions table overflowed with 500 findings; the chart palette had a doubled `#`; chart labels were cut off; the stacked-chart legend overlapped a bar; amounts in text lacked thousands separators; resolved findings showed no decision because decisions were read for this run only (now read by finding, from any run).
+- Final: `uv run python -m pytest tests -q`: **321 passed, 0 failed, 0 skipped**; `npm run check`: tsc, eslint, **123 Vitest tests passed**, build clean; ruff check and format clean.
+- Rendering: the sample PDF (cover, KPIs, exposure table, five charts, AI Audit Intelligence, register, finding cards, management decisions, final summary) and the XLSX (six sheets, four native charts, filters, frozen headers, conditional formatting, status dropdown) were produced through the live API; a repeated XLSX request returned the same artifact.
+- Limits: the XLSX was not drawn by a spreadsheet application (none installed); AI wording is the deterministic text because EURI stays unverified (ADR-14); free text from earlier runs keeps its stored number format (for example `236000.00`).
+
+## Phase 15 — Metrics and observability (ADR-17, Part B) and EURI chat adapter (ADR-16)
+
+Status: **verified on 12 December 2026.** Built first, then tested as the owner asked.
+
+| Id | Task | Status |
+|---|---|---|
+| P15-01 | EURI chat adapter behind `LLMClient` (explain, classify, rank); vision refused; ADR-16 | Done (live call not run: no key visible to the app) |
+| P15-02 | Metric catalogue (40), `RawFacts` repository, pure calculations, collector with group isolation | Done |
+| P15-03 | Alerts (OK, FIRING, UNKNOWN) with thresholds in `config.py` and `.env.example` | Done |
+| P15-04 | `GET /api/v1/metrics[?run_id=]`, optional `/metrics/prometheus` (off) | Done |
+| P15-05 | Frontend Metrics & Observability page with per-metric explanations, nav entry, contract test | Done |
+| P15-06 | PDF "Audit run metrics" section and XLSX "Run Metrics" sheet | Done |
+| P15-07 | ADR-17, METRIC_CATALOGUE (generated, test-guarded), METRICS_AND_EVALUATION, OBSERVABILITY_ARCHITECTURE; docs sync; `internal/Phase15` | Done |
+
+Results: `uv run python -m pytest tests -q -p no:cacheprovider`: **344 passed, 0 failed** (23 new: 5 adapter, 10 metric arithmetic, 3 metric docs, 3 metrics API, 2 report consistency and formula injection); `npm run check`: tsc, eslint, **130 Vitest tests passed**, build clean; ruff check and format clean. Defects found by the tests and fixed: a deprecated DISTINCT ON replaced by a max-attempt match; two test expectations that were wrong (a real count of zero is OK, a long metric name wraps in the PDF).
+
+Limits: the Prometheus endpoint and the page were exercised only by tests, not against a running Grafana; node durations are approximate; the EURI live test call has not run.
+
+### Items not closed (Phase 15 and the whole project)
 
 | Item | Description |
 |---|---|
-| EURI verification | Chat, vision and PDF capabilities are unverified and need your API key and a controlled test; the adapter refuses and templates are used (ADR-14) |
+| EURI verification | Chat, vision and PDF capabilities are unverified and need your API key and a controlled test; vision stays refused; the chat adapter (ADR-16) is built but not confirmed live (ADR-14) |
 | Vector logo (F-05) | Not supplied by the owner; PNG logos from `assets/branding/` are used |
 | orjson advisories | PYSEC-2026-4403..4406 on orjson 3.13.0; no fixed release exists; transitive via LangGraph; re-audit when one appears |
-| Engine is global | Reconciliation, SENTRIX and TAXORA match over all records in the database; API reads are scoped per run but a run uploaded next to different data can raise findings about the other data |
-| Scoping by file name | Records carry `source_file`, not a document id; two different files with the same name would be confused |
-| Resume race (multi-process) | Guarded in-process only; several API processes would need a database claim |
-| Transient resume fault | Any exception in a background resume marks the run `FAILED` (terminal) |
-| Run left RUNNING after a crash | No startup sweep |
-| Extraction-failure review in the UI | The review queue and screens do not offer CORRECT or ABORT; use the CLI |
+| Startup sweep scope | The sweep that marks `CREATED`/`RUNNING` runs `FAILED` assumes one API process (ADR-10); with several processes a restart of one could fail a run another is executing |
 | REQUEST_MORE_EVIDENCE on a finding | Returns it to OPEN, where it is not decidable again in the queue |
 | No run-events or invoice-position endpoint | Progress view and invoice tab were removed from the UI |
-| LLM on GET | `GET /findings` and `POST /reports` call the LLM per finding when `LLM_ENABLED=true` (validated, template fallback), uncached |
-| Upload hardening | Size cap applies after the body is spooled; Windows device names (`CON.pdf`) are not blocked; `application/x-pdf` refused |
-| Reference data | Without `REFERENCE_FILE` there is no booked tax and TAX_MISMATCH cannot appear; `/settings` does not say so (compose sets it) |
-| Error mapping | Handlers map every `ValueError` to 409 and `LookupError` to 404 |
-| Modal focus trap | Dialogs do not trap or restore focus; the bell menu lacks `aria-expanded` |
 | TypeScript 6 and `legacy-peer-deps` | typescript-eslint does not support TypeScript 7 |
 | Authentication | None by design (ADR-10); roles and two-person approval are future scope |
-| Bundle size | One JavaScript chunk over 500 kB |
 | Calibration | Numeric defaults (tolerances, windows, thresholds) are uncalibrated |
 | CLAUDE.md drift | It says "Phases 00-10"; `PLAN.md` has 14 phases (00-13). Owner-managed, not edited |
 | D-09 | LLD Appendix A source_file defaults: owner decision still open |

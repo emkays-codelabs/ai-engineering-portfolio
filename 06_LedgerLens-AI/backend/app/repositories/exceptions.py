@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.domain.errors import NotFound, RuleViolation
 from app.models import AuditException, ExceptionHistory, ExceptionSource, ReviewDecision
 
 _CLOSED = {"RESOLVED", "DISMISSED"}
@@ -166,7 +167,7 @@ def queue_for_review(session: Session, exception_id: int, run_id: uuid.UUID) -> 
     """System action OPEN -> UNDER_REVIEW. Returns False when the finding is not OPEN."""
     exc = get_exception(session, exception_id, lock=True)
     if exc is None:
-        raise LookupError(f"exception {exception_id} not found")
+        raise NotFound(f"exception {exception_id} not found")
     if exc.status != "OPEN":
         return False
     _transition(session, exc, "UNDER_REVIEW", event="STATUS_CHANGED", actor="system", run_id=run_id)
@@ -183,9 +184,9 @@ def apply_decision(session: Session, decision: ReviewDecision) -> AuditException
         return None
     exc = get_exception(session, decision.exception_id, lock=True)
     if exc is None:
-        raise LookupError(f"exception {decision.exception_id} not found")
+        raise NotFound(f"exception {decision.exception_id} not found")
     if exc.status != "UNDER_REVIEW":
-        raise ValueError(
+        raise RuleViolation(
             f"exception {exc.exception_id} is {exc.status}; only UNDER_REVIEW can be decided"
         )
     _transition(

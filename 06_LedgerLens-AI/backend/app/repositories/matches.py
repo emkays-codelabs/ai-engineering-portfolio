@@ -10,6 +10,7 @@ from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.domain.errors import NotFound, RuleViolation
 from app.models import ReconciliationMatch, ReconciliationRun
 
 
@@ -137,9 +138,11 @@ def set_review_status(session: Session, match_id: int, status: str) -> Reconcili
         raise ValueError(f"invalid review status {status!r}")
     match = session.get(ReconciliationMatch, match_id)
     if match is None:
-        raise LookupError(f"match {match_id} not found")
+        raise NotFound(f"match {match_id} not found")
     if match.review_status != "PENDING":
-        raise ValueError(f"match {match_id} is {match.review_status}; only PENDING can be decided")
+        raise RuleViolation(
+            f"match {match_id} is {match.review_status}; only PENDING can be decided"
+        )
     match.review_status = status
     session.flush()
     return match

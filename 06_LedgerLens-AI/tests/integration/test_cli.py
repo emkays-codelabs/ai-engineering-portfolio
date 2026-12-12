@@ -52,6 +52,8 @@ def cli_env(engine, url, monkeypatch, tmp_path):
 
 def test_review_list_submit_and_report(cli_env, engine):
     rid = str(cli_env)
+    with database.session_scope(engine) as s:  # decisions need a run waiting at the review gate
+        run_repo.set_status(s, cli_env, "WAITING_FOR_REVIEW")
     listed = runner.invoke(app, ["review", "list", rid])
     assert listed.exit_code == 0
     items = [json.loads(line) for line in listed.stdout.splitlines() if line.startswith("{")]
@@ -71,7 +73,7 @@ def test_review_list_submit_and_report(cli_env, engine):
     assert blank.exit_code == 1
     rep = runner.invoke(app, ["report", rid, "--format", "csv"])
     assert rep.exit_code == 0 and "CSV:" in rep.stdout and "APPROVE" not in rep.stdout
-    again = runner.invoke(app, ["report", rid, "--format", "xlsx"])
+    again = runner.invoke(app, ["report", rid, "--format", "docx"])
     assert again.exit_code == 1
 
 

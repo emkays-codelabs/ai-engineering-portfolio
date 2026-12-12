@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     duplicate_close_days: int = 3
     duplicate_lookback_days: int = 30
     unusual_amount_multiple: int = 5
+    # Metrics and alerts (ADR-17). Thresholds are uncalibrated defaults, not tuned on real data.
+    metrics_prometheus_enabled: bool = False
+    alert_min_run_success_rate: Decimal = Decimal("0.80")
+    alert_max_open_high_findings: int = 0
+    alert_max_review_wait_hours: int = 72
+    alert_max_llm_failure_rate: Decimal = Decimal("0.20")
+    alert_min_provenance: Decimal = Decimal("1.00")
     high_risk_severities: list[str] = Field(default_factory=lambda: ["HIGH"])
 
 

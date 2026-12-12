@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import AuditRun
@@ -68,3 +68,38 @@ def set_status(session: Session, run_id: uuid.UUID, status: str) -> AuditRun:
     run.completed_at = func.now() if status in _TERMINAL else None
     session.flush()
     return run
+
+
+def claim_for_resume(session: Session, run_id: uuid.UUID) -> bool:
+    """Atomically move WAITING_FOR_REVIEW to RUNNING. True for exactly one caller.
+
+    The row update is the lock: a second API process (or a double click) sees zero rows changed.
+    """
+    result = session.execute(
+        update(AuditRun)
+        .where(AuditRun.run_id == run_id, AuditRun.status == "WAITING_FOR_REVIEW")
+        .values(status="RUNNING")
+    )
+    return result.rowcount == 1
+
+
+def release_resume_claim(session: Session, run_id: uuid.UUID) -> bool:
+    """Put a claimed run back to WAITING_FOR_REVIEW after a transient fault (only if RUNNING)."""
+    result = session.execute(
+        update(AuditRun)
+        .where(AuditRun.run_id == run_id, AuditRun.status == "RUNNING")
+        .values(status="WAITING_FOR_REVIEW")
+    )
+    return result.rowcount == 1
+
+
+def fail_unfinished_runs(session: Session) -> int:
+    """Mark runs left CREATED or RUNNING as FAILED. Call only at startup of the single API
+    process: no workflow of this process can be executing then (ADR-10). A run waiting for
+    review is untouched; its checkpoint is durable."""
+    result = session.execute(
+        update(AuditRun)
+        .where(AuditRun.status.in_(["CREATED", "RUNNING"]))
+        .values(status="FAILED", completed_at=func.now())
+    )
+    return result.rowcount

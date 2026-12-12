@@ -14,6 +14,7 @@ dependencies = [
     "langgraph>=1.2.25",
     "langgraph-checkpoint-postgres>=3.2.1",
     "openai>=3.65.0",
+    "openpyxl>=3.1.5",
     "pandas>=3.1.2",
     "pdfplumber>=0.11.11",
     "psycopg-pool>=3.3.3",
@@ -62,6 +63,8 @@ extend-immutable-calls = ["typer.Option", "typer.Argument"]  # Typer reads defau
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501"]  # long SQL strings in tests
+"backend/app/reporting/pdf_report.py" = ["E501"]  # table-layout code reads better unwrapped
+"backend/app/reporting/xlsx_report.py" = ["E501"]  # sheet-layout code reads better unwrapped
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

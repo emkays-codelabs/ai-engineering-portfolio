@@ -218,10 +218,27 @@ def build_nodes(ctx: GraphContext) -> dict[str, Node]:
         if header is None:
             raise ExtractionError("EXTRACTION_INCOMPLETE", "statement header missing")
         with session_scope(ctx.engine) as s:
-            load_records_to_db(
+            docs = {d.doc_type: d.source_document_id
+                    for d in doc_repo.list_run_documents(s, _run_id(state))}  # fmt: skip
+            loaded = load_records_to_db(
                 s, header=header, transactions=txns, invoices=invoices,
                 accounting_entries=ctx.accounting_entries, vendor_master=ctx.vendor_master,
+                statement_document_id=docs.get("BANK_STATEMENT"),
+                invoices_document_id=docs.get("VENDOR_INVOICES"),
             )  # fmt: skip
+        if loaded.conflicts:
+            # Records already stored with other content, or from another document, are not this
+            # run's records. Carrying on would reconcile a fragment and report it as complete.
+            with session_scope(ctx.engine) as s:
+                for key in loaded.conflicts[:20]:
+                    issue_repo.record_issue(
+                        s, run_id=_run_id(state), code="RECORD_CONFLICT", severity="ERROR",
+                        message="record already stored with different content or from another "
+                        "document; it was not loaded", record_ref=key,
+                    )  # fmt: skip
+            raise ExtractionError(
+                "RECORD_CONFLICT", f"{len(loaded.conflicts)} record(s) conflict with stored data"
+            )
         return {}
 
     def reconciliation_node(state: RunState) -> dict[str, Any]:
@@ -300,16 +317,24 @@ def build_nodes(ctx: GraphContext) -> dict[str, Node]:
             else state.get("pending_review_items", [])
         )
         consumed = state.get("decisions_consumed", 0)
-        # Before the interrupt: idempotent writes only (the node re-executes on resume).
+        # This node re-executes from the top on every resume. The first entry of a gate records
+        # the pause; a re-entry (the last event of this node is already INTERRUPTED) must not,
+        # and must not hand the run back to WAITING_FOR_REVIEW while it is being resumed.
         with session_scope(ctx.engine) as s:
-            run = run_repo.get_run(s, run_id)
-            if run.status != "WAITING_FOR_REVIEW":
+            last = [e for e in event_repo.list_events(s, run_id) if e.node == "human_review_node"]
+            reentry = bool(last) and last[-1].status == "INTERRUPTED"
+            if not reentry:
                 run_repo.set_status(s, run_id, "WAITING_FOR_REVIEW")
                 event_repo.record_event(
                     s, run_id=run_id, node="human_review_node", status="INTERRUPTED",
-                    detail={"items": len(items)},
+                    detail={"items": len(items), "kind": "EXTRACTION" if extraction else "AUDIT"},
                 )  # fmt: skip
+        repeat = False
         while True:
+            if repeat:  # decisions are incomplete: the run pauses again, so it waits again
+                with session_scope(ctx.engine) as s:
+                    run_repo.set_status(s, run_id, "WAITING_FOR_REVIEW")
+            repeat = True
             interrupt({"run_id": state["run_id"], "kind": "EXTRACTION" if extraction else "AUDIT",
                        "items": items})  # fmt: skip
             with session_scope(ctx.engine) as s:
@@ -319,7 +344,7 @@ def build_nodes(ctx: GraphContext) -> dict[str, Node]:
                 break
         update = _consume_decisions(state, new, ctx)
         with session_scope(ctx.engine) as s:
-            if run_repo.get_run(s, run_id).status == "WAITING_FOR_REVIEW":
+            if run_repo.get_run(s, run_id).status in {"WAITING_FOR_REVIEW", "RUNNING"}:
                 run_repo.set_status(s, run_id, "RUNNING")
                 event_repo.record_event(
                     s, run_id=run_id, node="human_review_node", status="RESUMED",

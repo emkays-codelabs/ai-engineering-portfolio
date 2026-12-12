@@ -27,7 +27,7 @@ flowchart TD
   AG -.->|optional, advisory| LLM["LLMClient: EURI or Fake"]
   SV --> DB[(PostgreSQL)]
   SV --> FS[(Local file storage)]
-  DB --> RP["Report service: CSV + PDF"]
+  DB --> RP["Report service: PDF + XLSX + CSV"]
 ```
 
 ## 2. Canonical workflow
@@ -246,7 +246,7 @@ flowchart LR
 | Exception service | Overpayment, duplicate, partial, unpaid, unmatched, amount, tax and suspicion rules; fingerprints |
 | Persistence layer | SQLAlchemy 2 repositories over PostgreSQL; Alembic migrations; idempotent upserts |
 | LLM layer | `LLMClient` interface; `EuriLLMClient` (after verification); `FakeLLMClient` |
-| Report service | pandas for tables; ReportLab for PDF; CSV export |
+| Report service | pandas for tables; ReportLab for PDF; openpyxl for the XLSX workbook; CSV export (ADR-15) |
 | Workflow persistence | `langgraph-checkpoint-postgres` in the separate `langgraph` schema |
 
 ## 5. Data architecture
@@ -292,7 +292,9 @@ Full records (context, decision, consequences) are in the root `adr/` folder; th
 | ADR-11 | BRD and PRD frozen; HLD, LLD, System Design and Final Tech Stack are living documents |
 | ADR-12 | Exception fingerprints name the subject; open findings refresh, closed findings freeze |
 | ADR-13 | Not-yet-loaded extraction output is kept in graph state (transient) |
-| ADR-14 | EURI capabilities stay unverified; the adapter refuses and templates are used |
+| ADR-14 | EURI capabilities stay unverified; vision is refused and templates are used (chat adapter added by ADR-16) |
+| ADR-16 | EURI chat adapter (explain, classify, rank) behind `LLMClient`; active only when enabled and keyed; output validated |
+| ADR-17 | Metrics, alerts and observability computed from PostgreSQL; NOT_AVAILABLE instead of zero |
 
 ## Implementation status
 

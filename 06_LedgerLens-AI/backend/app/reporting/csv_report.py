@@ -16,6 +16,7 @@ def _safe(value: str) -> str:
     return "'" + value if value.startswith(_FORMULA_START) else value
 
 
+safe_text = _safe
 COLUMNS = [
     "exception_id", "exception_type", "severity", "status", "amount_inr", "related_invoice",
     "related_transaction", "source_ids", "sources", "evidence_complete", "decisions", "narrative",

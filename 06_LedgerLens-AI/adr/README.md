@@ -18,5 +18,8 @@ Decisions for LedgerLens AI. ADR-10 supersedes ADR-08; ADR-11 changes the docume
 | [ADR-12](0012-stable-exception-fingerprints.md) | Exception fingerprints name the subject; open findings refresh, closed findings freeze | Accepted |
 | [ADR-13](0013-transient-extracted-records-in-graph-state.md) | Not-yet-loaded extraction output is kept in graph state | Accepted |
 | [ADR-14](0014-euri-capabilities-unverified-adapter-refuses.md) | EURI capabilities stay unverified; the adapter refuses and templates are used | Accepted |
+| [ADR-15](0015-reporting-v2-exposure-and-action-tracker.md) | Reporting v2: de-duplicated exposure model, XLSX, AI interpretation, finding-action tracker | Accepted |
+| [ADR-16](0016-euri-chat-adapter.md) | EURI chat adapter (explain, classify, rank) behind LLMClient; vision still refused; supersedes the refusal in ADR-14 | Accepted |
+| [ADR-17](0017-metrics-and-observability.md) | Metrics, alerts and observability computed from PostgreSQL; NOT_AVAILABLE instead of zero; optional Prometheus text | Accepted |
 
 Format: Status, Context, Decision, Consequences, Related. Change a decision by adding a new ADR that supersedes the old one; do not rewrite history.

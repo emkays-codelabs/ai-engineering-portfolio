@@ -82,8 +82,10 @@ def analyze(
     tolerance: Decimal = Decimal("0.00"),
 ) -> SentrixResult:
     """Detect and persist SENTRIX findings for the latest reconciliation attempt of a run."""
-    invoices = [to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session)]
-    transactions = [to_transaction(t) for t in txn_repo.list_transactions(session)]
+    invoices = [
+        to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session, run_id)
+    ]
+    transactions = [to_transaction(t) for t in txn_repo.list_transactions(session, run_id)]
     findings = detect_findings(
         transactions=transactions,
         invoices=invoices,

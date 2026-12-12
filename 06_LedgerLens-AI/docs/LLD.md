@@ -256,7 +256,7 @@ flowchart TD
 | `anomaly_analysis_node` | SENTRIX | Overpayment, duplicate candidates, unpaid, partial, unmatched, suspicion rules | explanation optional |
 | `audit_review_node` | AUDITRA | Evidence completeness, review queue, narratives | EURI Smart |
 | `human_review_node` | NEXUS | `interrupt()`; persists review items; consumes decisions | none |
-| `report_generation_node` | service | CSV + PDF artifacts | none |
+| `report_generation_node` | service | CSV + PDF + XLSX artifacts (ADR-15) | none |
 | `completion_node` | NEXUS | Set final run status; flush events | none |
 
 ### 4.2 Conditional edges (complete and exhaustive)
@@ -289,6 +289,8 @@ Decision validity by item type: `APPROVE`, `REJECT` and `REQUEST_MORE_EVIDENCE` 
 Completion status: `COMPLETED` when no exception is `OPEN`/`UNDER_REVIEW`; `COMPLETED_WITH_OPEN_ITEMS` when some remain; `FAILED` on terminal error or abort. Report generation never changes an exception's status.
 
 **Implementation notes (Phase 08).** `graph/builder.py` holds `CANONICAL_NODES` and `CANONICAL_EDGES`; every unconditional edge is a conditional edge that also routes a run with an `error` to `completion_node` (the terminal-error edge). State holds ids, counters, hashes and statuses; `extracted` (JSON of records not yet loaded) is the one transient exception so a human correction resumes from the checkpoint. Repair needs budget, an untried strategy (PyMuPDF then pdfplumber), a changed error signature and no human correction in place. `human_review_node` records its WAITING_FOR_REVIEW status and INTERRUPTED event only once, calls `interrupt()` in a loop until every gated item has a decision (or an ABORT, or for an extraction failure a CORRECT arrives), then consumes the decisions recorded after `decisions_consumed`. Gated items: HIGH findings, findings with an evidence gap, PENDING matches. A reviewer investigation runs one further attempt with the widest parameters; with unchanged data its hash is unchanged and the outcome is NO_PROGRESS. Accounting entries and the vendor master enter through `GraphContext`, not state (D-10). `start_run` returns the finished run for identical inputs unless `force_new`.
+
+**Implementation notes (closing round, 12 Dec 2026).** (1) *Claim and re-entry.* Resume first claims the run with one atomic update (`WAITING_FOR_REVIEW` to `RUNNING`, `runs.claim_for_resume`), so only one caller (API process, CLI) resumes it. The graph re-enters `human_review_node` from its first line, so the node treats a last `human_review_node` event of `INTERRUPTED` as a re-entry: it writes no second pause event and does not return the run to `WAITING_FOR_REVIEW` while it is being resumed; if the decisions are still incomplete it sets `WAITING_FOR_REVIEW` again before it pauses. The `INTERRUPTED` event carries `detail.kind` (`EXTRACTION` or `AUDIT`). A fault outside the graph while claimed hands the claim back when the checkpoint is still paused or unreadable (`audit_run._recover_after_fault`) and marks the run `FAILED` when the graph has ended. API start-up marks runs left `CREATED` or `RUNNING` as `FAILED` (single process, ADR-10). (2) *Decisions.* `submit_decision` accepts a decision only while the run is `WAITING_FOR_REVIEW`, only for the gate it waits at (`EXTRACTION_FAILURE` at the extraction gate, `EXCEPTION` and `MATCH_CANDIDATE` at the audit gate; `ABORT` at either), and rejects a correction whose amounts are JSON numbers instead of decimal strings. (3) *Scope.* `database_load_node` stores `source_document_id` on every record and stops the run (`RECORD_CONFLICT` validation issues, status `FAILED`) when a record collides with stored data of different content or from another document; rows are linked to a document only when they are not in conflict. RECONEX, SENTRIX and TAXORA read only the run's documents. (4) *Review queue.* `list_review_items` adds `EXTRACTION_FAILURE` while the run waits at the extraction gate and no decision has answered it.
 
 ### 4.3 Checkpointing, interrupt and resume
 
@@ -887,7 +889,7 @@ Money columns are `NUMERIC(18,2)`; dates are `DATE`; ids are identity columns, `
 | `detect_duplicate_payments(period)` | `list[DuplicateCandidate]` | Section 7 |
 | `calculate_tax_difference(period)` | `list[TaxDifference]` | Section 8 |
 | `flag_suspicious_transaction(txn_id)` | `SuspicionAssessment` | Section 6 flags |
-| `generate_audit_report(period)` | `ReportArtifact` | CSV and PDF, evidence, follow-up |
+| `generate_audit_report(period)` | `ReportArtifact` | CSV, PDF and XLSX, evidence, follow-up |
 
 Tools take typed arguments, return structured errors, log identifiers, use explicit transactions, and **no tool can initiate a payment, refund or ledger change**.
 
@@ -995,7 +997,7 @@ Assignment minimum is eight tests including edge cases and a malformed input. Th
 | T-24 | Full-run oracle: exactly the eight expected exceptions with the expected sources | BR-009, BR-011 |
 | T-25 | Extraction repair cycle: malformed fixture → repair attempts → bound reached → human review | BR-012 |
 | T-26 | Python 3.12.x compatibility smoke test (stack, checkpointer, driver, Alembic) | BR-017 |
-| T-27 | Report artifacts: CSV and PDF exist; every finding lists its source ids | BR-011 |
+| T-27 | Report artifacts: CSV and PDF exist (XLSX added by ADR-15, `test_reports_v2.py`); every finding lists its source ids | BR-011 |
 
 **Executed results (12 December 2026, `uv run python -m pytest tests -q --cov=backend/app`: 261 passed, total coverage 96%).** Each row names the test module that asserts it; all passed.
 
@@ -1011,7 +1013,7 @@ Assignment minimum is eight tests including edge cases and a malformed input. Th
 | T-24 | `integration/test_oracle.py` | T-25 | `unit/test_docuvision.py`; `integration/test_graph.py` (repair, human review, correction) |
 | T-26 | `integration/test_dependency_smoke.py` | T-27 | `integration/test_auditra.py` |
 
-The LLD's separate "Status" sentence above lists earlier partial runs; this table is the current record. T-28 to T-30 (API) were executed in Phase 11 (`tests/integration/test_api.py`, 12 tests passed). T-31 to T-34 (frontend build, type check, lint, component states, axe, no money computed) were executed in Phase 12 (`npm run check`, 56 tests passed). T-35 (Playwright browser journey and an HTTP journey, both on the oracle), T-36 (`test_security.py`, `pip-audit`, `npm audit`) and T-37 (`docker compose up -d --build` with the full demo through the containers) were executed in Phase 13; results and the open items are in `TASK_TRACKER.md`. The endpoint list is in `docs/API_CONTRACT.md`.
+The LLD's separate "Status" sentence above lists earlier partial runs; this table is the current record. T-28 to T-30 (API) were executed in Phase 11 (`tests/integration/test_api.py`, 12 tests passed). T-31 to T-34 (frontend build, type check, lint, component states, axe, no money computed) were executed in Phase 12 (`npm run check`, 56 tests passed). T-35 (Playwright browser journey and an HTTP journey, both on the oracle), T-36 (`test_security.py`, `pip-audit`, `npm audit`) and T-37 (`docker compose up -d --build` with the full demo through the containers) were executed in Phase 13; results and the open items are in `TASK_TRACKER.md`. The endpoint list is in `docs/API_CONTRACT.md`. As built after the Phase 13 closing round: `tests/integration/test_api.py` has 34 tests and `npm run check` runs 130 Vitest tests (after Part B) (the earlier counts above are the Phase 11 and 12 results). Loaded records carry `source_document_id` (migration `0003`), the engine and the reads are scoped to the run's documents, resume is claimed by one atomic update of `audit_runs.status`, and the human-review node records its INTERRUPTED event once per gate.
 
 Assertions check computed outcomes and source traceability, never LLM-generated prose.
 
@@ -1254,7 +1256,7 @@ CREATE TABLE validation_issues (
 CREATE TABLE report_artifacts (
   artifact_id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
   run_id      UUID NOT NULL REFERENCES audit_runs(run_id),
-  format      TEXT NOT NULL CHECK (format IN ('CSV','PDF')),
+  format      TEXT NOT NULL CHECK (format IN ('CSV','PDF')),  -- migration 0005 adds 'XLSX' (ADR-15)
   file_path   TEXT NOT NULL,
   sha256      CHAR(64) NOT NULL,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -1365,3 +1367,16 @@ INSERT INTO accounting_entries (invoice_id, vendor_name, booked_total, booked_ta
 ---
 
 **End of Low-Level Design (LLD) — LedgerLens AI**
+
+### Reporting v2 (ADR-15, Phase 14, built 12 Dec 2026, not yet tested)
+
+`build_report_data` returns one `ReportData` for the CSV, PDF and XLSX writers: findings with plain explanation, impact lines per type, evidence with file and page, decisions with reviewer and time, recommended remedy and pending-action block; invoice and transaction rows; KPIs; chart series; management groups; an interpretation; limitations; a data classification (`SYNTHETIC SAMPLE DATA` only when every source file name says synthetic). `domain/exposure.py` computes exposure from invoice positions and distinct records (overpayment surplus, duplicate-candidate amount, outstanding balance, unmatched debit, tax variance) and lists overlaps instead of adding them; `payment_side` is surplus + unmatched + uncovered duplicate amount. The interpretation is computed in code; one overview paragraph may be reworded through `LLMClient.explain` and is kept only if `validate_explanation` passes, otherwise the deterministic text stays. Tables `finding_actions` and `finding_action_events` (append-only) hold follow-up work; action status is independent of `audit_exceptions.status`. CSV columns are unchanged. Severity values remain LOW, MEDIUM, HIGH.
+
+
+### Metrics and observability (ADR-17, built 12 Dec 2026)
+
+`metrics/definitions.py` is the catalogue (40 metrics: id, name, category, kind, unit, formula, source, note). `repositories/metrics.py::collect(session, run_id | None)` returns `RawFacts` (counts and timestamps only; the single place metric SQL lives). `metrics/calculations.py` turns facts into `Calc(value, numerator, denominator, breakdown, note)`: `ratio()` returns `value=None` for a zero denominator, `node_durations()` is the gap between completion events and skips the gap after INTERRUPTED. `metrics/collector.py::collect_metrics` builds `Metric` objects (status AVAILABLE, NOT_AVAILABLE or PROPOSED); each group is isolated, so one failing group never hides the rest. `metrics/alerts.py::evaluate` gives OK, FIRING or UNKNOWN from thresholds in `Settings` (`alert_*`). `llm/stats.py` holds in-process EURI call counters fed by `LoggedLLMClient`. API: `GET /api/v1/metrics[?run_id=]`, `GET /api/v1/metrics/prometheus` (flag). Reports: `ReportData.metrics` (a fixed, clock-free subset) feeds the PDF section and the XLSX "Run Metrics" sheet. Tests: `tests/unit/test_metrics.py`, `test_metrics_docs.py`, `tests/integration/test_metrics_api.py`, `test_reports_v2.py::test_report_metrics_match_the_metrics_api_in_pdf_and_xlsx`.
+
+### EURI chat adapter (ADR-16)
+
+`llm/euri.py::EuriLLMClient(transport)`: with no transport every method raises `CapabilityNotVerified`; with the OpenAI-SDK transport (`openai_transport`, built by `build_llm_client` only when `LLM_ENABLED` and a key exist) `explain` uses `euri-chat-smart`, `classify` `euri-chat-fast` and `rank_candidates` `euri-reasoning`. Replies are parsed into the strict `schemas/llm.py` types and checked by `llm/validation.py`. `extract_fields` (vision) always refuses. Tests: `tests/unit/test_euri_adapter.py`.

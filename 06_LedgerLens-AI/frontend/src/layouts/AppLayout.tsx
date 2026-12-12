@@ -1,29 +1,35 @@
-import { Bell, ChevronRight, LogOut, FileSearch, FileText, FlaskConical, LayoutDashboard, Menu, PlayCircle, Receipt, ScanSearch, Scale, Settings, ShieldAlert, UserCheck, X, BarChart3 } from "lucide-react";
-import { useState } from "react";
+import { Bell, ChevronRight, LogOut, FileSearch, FileText, FlaskConical, LayoutDashboard, Menu, PlayCircle, Receipt, ScanSearch, Scale, Settings, ShieldAlert, UserCheck, X, BarChart3, Activity } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../app/Auth";
 import { Toaster } from "../components/ui/Toaster";
 import { ScrollControls } from "../components/ScrollControls";
 import { useData } from "../app/LiveData";
+import { NextAction, PrevNext, Stepper } from "./WorkflowGuide";
 
 export const nav = [
   { to: "/overview", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/documents", label: "Upload & Documents", icon: FileText },
   { to: "/audit-runs", label: "Audit Runs", icon: PlayCircle },
-  { to: "/documents", label: "Documents", icon: FileText },
   { to: "/reconciliation", label: "Reconciliation", icon: Scale },
   { to: "/anomalies", label: "Anomalies", icon: ScanSearch },
   { to: "/tax-intelligence", label: "Tax Intelligence", icon: Receipt },
   { to: "/audit-findings", label: "Audit Findings", icon: ShieldAlert },
   { to: "/human-review", label: "Human Review", icon: UserCheck },
   { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/metrics", label: "Metrics & Observability", icon: Activity },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
+// The menu follows the order of the workflow: put documents in, start the run, read the analysis,
+// decide, report.
 const groups: { title: string; items: string[] }[] = [
-  { title: "Workspace", items: ["/overview", "/audit-runs", "/documents"] },
-  { title: "Analysis", items: ["/reconciliation", "/anomalies", "/tax-intelligence"] },
-  { title: "Review", items: ["/audit-findings", "/human-review", "/reports"] },
-  { title: "System", items: ["/settings"] },
+  { title: "Overview", items: ["/overview"] },
+  { title: "1 · Ingest", items: ["/documents", "/audit-runs"] },
+  { title: "2 · Analyse", items: ["/reconciliation", "/anomalies", "/tax-intelligence"] },
+  { title: "3 · Review", items: ["/audit-findings", "/human-review"] },
+  { title: "4 · Report", items: ["/reports"] },
+  { title: "System", items: ["/metrics", "/settings"] },
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -31,13 +37,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pending = reviewItems.length;
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-white">
-      <div className="border-b border-line bg-gradient-to-b from-teal/10 to-transparent px-5 py-4">
-        <Link to="/" aria-label="LedgerLens AI home"><img src="/logo/ledgerlens-logo.png" alt="LedgerLens AI" className="h-16 w-auto" /></Link>
+      <div className="border-b border-line bg-gradient-to-b from-teal/10 to-transparent px-5 py-2">
+        <Link to="/" aria-label="LedgerLens AI home"><img src="/logo/ledgerlens-logo.png" alt="LedgerLens AI" className="h-12 w-auto" /></Link>
       </div>
-      <div className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-2">
         {groups.map((g) => (
           <div key={g.title}>
-            <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-2/70">{g.title}</p>
+            <h2 className="mb-1 border-b border-teal/30 px-3 pb-0.5 font-display text-sm font-semibold text-teal-text">{g.title}</h2>
             <ul className="space-y-0.5">
               {g.items.map((to) => {
                 const item = nav.find((n) => n.to === to)!;
@@ -48,7 +54,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       to={to}
                       onClick={onNavigate}
                       className={({ isActive }) =>
-                        `group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors ${
+                        `group relative flex items-center gap-3 rounded-lg px-2.5 py-1 text-sm transition-colors ${
                           isActive ? "bg-teal/12 font-semibold text-navy shadow-[inset_0_0_0_1px_rgba(0,168,143,0.25)]" : "font-medium text-ink-2 hover:bg-surface-2 hover:text-navy"
                         }`
                       }
@@ -56,7 +62,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       {({ isActive }) => (
                         <>
                           {isActive && <span className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full bg-teal" aria-hidden />}
-                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${isActive ? "bg-teal text-white" : "bg-surface-2 text-ink-2 group-hover:bg-white group-hover:text-teal-text"}`}>
+                          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${isActive ? "bg-teal text-white" : "bg-surface-2 text-ink-2 group-hover:bg-white group-hover:text-teal-text"}`}>
                             <Icon size={16} aria-hidden />
                           </span>
                           <span className="flex-1">{item.label}</span>
@@ -91,6 +97,16 @@ export function AppLayout() {
   const { user, signOut } = useAuth();
   const go = useNavigate();
   const pending = reviewItems.length;
+  const bellRef = useRef<HTMLDivElement>(null);
+  // Escape or a click outside closes the notifications menu.
+  useEffect(() => {
+    if (!bell) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBell(false);
+    const onDown = (e: MouseEvent) => { if (!bellRef.current?.contains(e.target as Node)) setBell(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onDown);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onDown); };
+  }, [bell]);
 
   return (
     <div className="paper-dots min-h-full">
@@ -116,8 +132,8 @@ export function AppLayout() {
             <span className="ml-2 hidden items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-xs text-ink-2 sm:inline-flex">Data: live from the local API</span>
             <div className="ml-auto flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-teal/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-teal-text"><FlaskConical size={13} aria-hidden />LIVE API</span>
-              <div className="relative">
-                <button className="relative rounded p-2 hover:bg-surface-2" aria-label={`Notifications, ${pending} pending reviews`} onClick={() => setBell((b) => !b)}>
+              <div className="relative" ref={bellRef}>
+                <button className="relative rounded p-2 hover:bg-surface-2" aria-expanded={bell} aria-haspopup="true" aria-label={`Notifications, ${pending} pending reviews`} onClick={() => setBell((b) => !b)}>
                   <Bell size={18} />
                   {pending > 0 && <span className="absolute right-0.5 top-0.5 rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{pending}</span>}
                 </button>
@@ -137,7 +153,7 @@ export function AppLayout() {
             </div>
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-[1400px] px-4 py-8 lg:px-10">
+        <main id="main" className="mx-auto max-w-[1400px] px-4 py-4 lg:px-8">
           {phase === "loading" && <p role="status" className="py-16 text-center text-ink-2">Loading from the API…</p>}
           {phase === "error" && (
             <div role="alert" className="mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50 p-6 text-center text-bad">
@@ -146,7 +162,7 @@ export function AppLayout() {
               <button className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium" onClick={() => void refresh()}>Try again</button>
             </div>
           )}
-          {phase === "ready" && <Outlet />}
+          {phase === "ready" && <><Stepper pathname={pathname} /><NextAction pathname={pathname} /><div key={pathname} className="page-enter"><Suspense fallback={<p role="status" className="p-8 text-sm text-ink-2">Loading…</p>}><Outlet /></Suspense></div><PrevNext pathname={pathname} /></>}
         </main>
         <footer className="border-t border-line px-4 py-4 text-xs text-ink-2 lg:px-8">
           LedgerLens AI — Autonomous Financial Intelligence &amp; Audit Platform · By Saffronyx.in · Findings are evidence-backed; a person approves what matters; no payment is ever initiated.

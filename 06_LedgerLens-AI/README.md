@@ -53,7 +53,7 @@ flowchart LR
   BS[Bank statement PDF] --> LL
   INV[Vendor invoice PDF] --> LL
   GL[(Accounting entries)] --> LL
-  LL["LedgerLens AI: extract, validate, reconcile, detect"] --> RPT["Audit report: CSV and PDF"]
+  LL["LedgerLens AI: extract, validate, reconcile, detect"] --> RPT["Audit report: PDF, XLSX and CSV"]
   LL --> RV[Human review queue]
   RV -->|decisions| LL
 ```
@@ -87,7 +87,7 @@ flowchart TD
   AG -.->|optional, advisory| LLM["LLMClient: EURI or Fake"]
   SV --> DB[(PostgreSQL)]
   SV --> FS[(Local file storage)]
-  DB --> RP["Report service: CSV + PDF"]
+  DB --> RP["Report service: PDF + XLSX + CSV"]
 ```
 
 Design principles: deterministic calculation, evidence-backed conclusions, human control, explicit uncertainty, idempotency, bounded retries, auditability, modularity, untrusted document content. Details: [`docs/HLD.md`](docs/HLD.md), [`docs/System_Design.md`](docs/System_Design.md).
@@ -308,11 +308,11 @@ Idempotency: unique source keys, per-attempt reconciliation rows, exception fing
 | Validation / config | Pydantic 2, pydantic-settings, python-dotenv | Decided |
 | PDF extraction | PyMuPDF primary, pdfplumber fallback | Decided |
 | Money | `Decimal`, `NUMERIC(18,2)` | Decided |
-| Reporting | pandas, ReportLab (CSV and PDF) | Decided |
+| Reporting | pandas, ReportLab (PDF), openpyxl (XLSX), CSV (ADR-15) | Decided |
 | CLI | Typer | Decided |
 | Tests | pytest with a PostgreSQL test database | Decided |
 | Infrastructure | Docker Compose | Decided |
-| LLM | Project-owned `LLMClient`; `FakeLLMClient` for tests; EURI optional | EURI mostly unverified |
+| LLM | Project-owned `LLMClient`; `FakeLLMClient` for tests; EURI chat adapter (ADR-16) when enabled and keyed | EURI chat built, not verified live; vision refused |
 
 Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment execution, login and roles (future). The FastAPI API and React frontend are planned (ADR-10, Phases 11–12). Full detail (baseline written before ADR-10): [`docs/Final_Tech_Stack.md`](docs/Final_Tech_Stack.md).
 
@@ -430,7 +430,7 @@ Categories, not exceptions: TXN-004 customer receipt, TXN-006 GST payment, TXN-0
 
 27 tests are designed (`T-01` to `T-27`, `docs/LLD.md` section 15) covering extraction, malformed input, validation, balance, each match and exception type, guards, retry bounds, restart-safe resume, idempotent reruns, fake-LLM and invalid-LLM-response handling, the oracle, reports and the dependency smoke test. Database tests use a real PostgreSQL test database, never SQLite. **Only T-26 and the foundation tests have run (Phase 00).** An ad hoc smoke script (outside the repository) passed on Python 3.12.12: imports, `Decimal` round-trip, Alembic operations, `PostgresSaver` interrupt and cross-process resume in the `langgraph` schema, and PDF extraction (`docs/Final_Tech_Stack.md` section 8). T-26 is now a repository test (`tests/integration/test_dependency_smoke.py`) and passed on Python 3.12.
 
-Commands: `uv run python -m pytest tests -q` (backend) and `cd frontend; npm run check` (type check, lint, Vitest, build). Result on 12 December 2026: **286 backend tests passed** (unit tests, and integration tests on the PostgreSQL test database including a restart-safe resume in a separate process, the full oracle run, the API, the security checklist and an end-to-end journey over real HTTP) and **75 frontend tests passed** plus a Playwright browser journey (inside the backend count). T-01 to T-37 each have an executed result in `docs/LLD.md` section 15 (T-35 is a Playwright browser journey plus an HTTP journey).
+Commands: `uv run python -m pytest tests -q` (backend) and `cd frontend; npm run check` (type check, lint, Vitest, build). Result on 12 December 2026 (after Part B, ADR-17: metrics API and page, EURI chat adapter): **344 backend tests passed** (unit tests, and integration tests on the PostgreSQL test database including a restart-safe resume in a separate process, the full oracle run, the API, the security checklist and an end-to-end journey over real HTTP) and **130 frontend tests passed** plus a Playwright browser journey (inside the backend count). T-01 to T-37 each have an executed result in `docs/LLD.md` section 15 (T-35 is a Playwright browser journey plus an HTTP journey).
 
 [Back to top](#ledgerlens-ai)
 

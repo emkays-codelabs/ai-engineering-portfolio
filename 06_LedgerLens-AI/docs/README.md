@@ -27,6 +27,11 @@ flowchart LR
 | 4 | `LLD.md` | **Canonical**: graph, cascade vs retry, PostgreSQL DDL and seed, oracle, 27 tests |
 | 5 | `System_Design.md` | Consolidated system and technical design, EURI architecture |
 | 6 | `Final_Tech_Stack.md` | Technology decisions, uv, agent/stage matrices, EURI verification status |
+| – | `METRIC_CATALOGUE.md`, `METRICS_AND_EVALUATION.md`, `OBSERVABILITY_ARCHITECTURE.md` | Metrics (ADR-17): the generated catalogue, how to read and what is not measured, and the data flow |
+| – | `plans/` | Enhancement assessment and plan, Part A design (reporting v2, ADR-15) |
+| – | `Workflow_and_Agentic_Architecture.md` | Narrative workflow and agentic architecture with diagrams (companion to System_Design; its status statements are dated 6 Dec 2026) |
+| – | `USER_GUIDE.md` | How to use the web app: the journey, each page, the words, troubleshooting. Written for reviewers, not engineers |
+| – | `API_CONTRACT.md` | The `/api/v1` endpoints, error shape and limits (Phase 11) |
 | – | `FRONTEND_DESIGN_SPEC.md` | **Approved light-theme frontend spec (ADR-10), not frozen, not part of the frozen set.** Design tokens and screens for the Phase 12 frontend |
 | – | `../Project_Tree.md` (repository root) | Planned repository structure; not part of this folder |
 

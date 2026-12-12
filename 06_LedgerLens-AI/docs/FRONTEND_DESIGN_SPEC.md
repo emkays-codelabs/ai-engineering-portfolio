@@ -205,7 +205,10 @@ Finding ID, severity, exception category, financial impact, evidence references 
 Pending exceptions; source evidence; agent explanation (labelled as generated text) beside the deterministic findings; actions Approve, Reject, Request more evidence, Correct and Abort, matching `LLD.md` §13. Each action opens a confirmation dialog that states what will be recorded. The reviewer identity, decision, timestamp and comment are captured and shown afterwards in an append-only history. Approving never moves money and never edits source records.
 
 ### 7.8 Reports
-Audit summary, reconciliation report, duplicate and overpayment report, tax discrepancy report; CSV and PDF export. Each finding in a report lists its source IDs (T-27).
+Audit summary, reconciliation report, duplicate and overpayment report, tax discrepancy report; CSV, PDF and XLSX export (ADR-15), and follow-up actions on a finding. Each finding in a report lists its source IDs (T-27).
+
+### 7.8a Metrics & Observability (ADR-17, System group)
+Route `/metrics`. A "How to read this page" box, a scope switch (selected run or all runs), an alerts list (Needs attention, OK or No data) and cards grouped as Workflow, Reconciliation, Documents and validation, Findings and review, Follow-up actions, Exposure, AI model use, Quality and accuracy. Each card shows the value formatted by unit from the server string (ratios as a percentage by string arithmetic, a dash when there is no value), a status badge (Measured, Not available, Planned), numerator and denominator, breakdown chips, the note, and a "What this means" disclosure with the formula, source and id. The text comes from `GET /api/v1/metrics`, so it cannot drift from the code.
 
 ### 7.9 Settings
 Read-only display of the active thresholds (`docs/LLD.md` §2) and the LLM switches. Editing thresholds is not in scope without an ADR, because the configuration hash feeds `audit_runs.config_hash`.

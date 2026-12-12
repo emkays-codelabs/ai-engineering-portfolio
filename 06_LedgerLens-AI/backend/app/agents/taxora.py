@@ -29,7 +29,9 @@ def analyze(
     tolerance: Decimal = Decimal("0.01"),
 ) -> SentrixResult:
     """Detect and persist TAX_MISMATCH findings for every invoice with an accounting entry."""
-    invoices = [to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session)]
+    invoices = [
+        to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session, run_id)
+    ]
     entries = [
         AccountingEntry(
             entry_key=e.source_record_key,
@@ -39,7 +41,7 @@ def analyze(
             booked_tax=e.booked_tax,
             entry_date=e.entry_date,
         )
-        for e in invoice_repo.list_accounting_entries(session)
+        for e in invoice_repo.list_accounting_entries(session, run_id)
     ]
     findings = tax_findings(calculate_all(invoices, entries, tolerance))
     return persist_findings(session, run_id, period_start, period_end, findings)

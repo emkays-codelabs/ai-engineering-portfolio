@@ -5,6 +5,8 @@
 **Version:** 1.1 | **Status:** Living document (ADR-11, 07 December 2026; updated in the same change as the code) | **Date:** 06 December 2026
 **Supersedes:** the v1.0 draft (removed from the repository; this is the only maintained copy). `LLD.md` is canonical for the graph, database, matching rules and expected findings.
 
+**Companion:** `Workflow_and_Agentic_Architecture.md` explains the complete workflow, the agentic control plane, the six agents and the 14 nodes with diagrams, in narrative form. This document and `LLD.md` win on any conflict.
+
 ---
 
 ## 1. Purpose
@@ -206,7 +208,7 @@ flowchart TD
   AG -.->|optional, advisory| LLM["LLMClient: EURI or Fake"]
   SV --> DB[(PostgreSQL)]
   SV --> FS[(Local file storage)]
-  DB --> RP["Report service: CSV + PDF"]
+  DB --> RP["Report service: PDF + XLSX + CSV"]
 ```
 
 Layers: **CLI** → **audit-run service** → **LangGraph runtime** (PostgreSQL checkpointer) → **agents and deterministic services** → **PostgreSQL / file storage** → **report service**. Shared services: PDF parsing and validation, SQLAlchemy repositories, file storage, structured logging and audit events, the `LLMClient` layer.
@@ -237,7 +239,7 @@ Six agents: one supervisor and five specialists. Responsibilities, owned nodes a
 7. `tax_analysis_node` and `anomaly_analysis_node` produce evidence-linked findings.
 8. `audit_review_node` checks evidence completeness, drafts narratives and builds the review queue.
 9. High-risk findings pause at `human_review_node`; decisions resume the graph.
-10. `report_generation_node` writes CSV and PDF artifacts; `completion_node` sets the final status.
+10. `report_generation_node` writes CSV, PDF and XLSX artifacts (ADR-15); `completion_node` sets the final status.
 
 Each stage records status and source identifiers; failed or incomplete records never disappear silently.
 
@@ -722,3 +724,12 @@ Unresolved from the available sources:
 ---
 
 **End of System Design — LedgerLens AI**
+
+## Reporting v2 and action tracking (ADR-15)
+
+The report service renders one `ReportData` into PDF (ReportLab), XLSX (openpyxl, seven sheets including Run Metrics (ADR-17), native charts, deterministic bytes) and CSV (unchanged). Exposure is computed by `domain/exposure.py` from stored records and is shown per category with its overlaps; it is never one summed loss figure. AI interpretation is optional and validated; EURI is the only provider (ADR-14, unverified), so the deterministic text is what ships until it is verified. Follow-up actions are stored apart from findings (`finding_actions`) and never change a finding's status. See `plans/PART_A_DESIGN.md`.
+
+
+## Metrics and observability (ADR-17)
+
+Metrics are computed on request from PostgreSQL (`repositories/metrics.py` gathers counts and timestamps, `metrics/calculations.py` does the pure arithmetic, `metrics/collector.py` shapes them against the catalogue in `metrics/definitions.py`). Missing data is NOT_AVAILABLE, never zero; alerts over missing data are UNKNOWN. `GET /api/v1/metrics` serves them, the frontend page explains them, the PDF and XLSX carry a run-metrics section, and `GET /api/v1/metrics/prometheus` is an optional text endpoint that is off by default. Details: `docs/OBSERVABILITY_ARCHITECTURE.md`, `docs/METRICS_AND_EVALUATION.md`, `docs/METRIC_CATALOGUE.md`.

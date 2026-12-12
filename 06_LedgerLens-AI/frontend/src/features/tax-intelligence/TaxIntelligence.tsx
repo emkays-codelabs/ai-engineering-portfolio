@@ -21,13 +21,13 @@ export function TaxIntelligence() {
   ];
   return (
     <>
-      <PageTitle title="Tax Intelligence" subtitle="Invoice tax compared with the accounting entry. The backend computes every difference; this screen only shows it." />
+      <PageTitle title="Tax Intelligence" subtitle="Invoice tax compared with the accounting entry. The backend computes every difference; this screen only shows it." guide={{ what: "Compares the GST on each invoice with the tax booked in the accounting entry and flags any difference.", todo: "Look for rows marked Tax mismatch. If the page is empty, no accounting entries were loaded (see Settings, reference_loaded).", next: "A mismatch also appears as a finding to decide in Human Review." }} />
       <div className="grid gap-4 sm:grid-cols-3">
         <KpiCard label="Accounting entries compared" value={tax.length} icon={<Receipt size={16} />} />
         <KpiCard label="Tie to accounting" value={tax.length - mismatches.length} icon={<Receipt size={16} />} tone="teal" />
         <KpiCard label="Tax discrepancies" value={mismatches.length} icon={<Receipt size={16} />} tone="warn" />
       </div>
-      <Card className="mt-6">
+      <Card className="mt-4">
         <CardHeader title="Invoice tax versus booked tax" />
         {tax.length === 0 ? <EmptyState title="No accounting entries" text="Without reference data (REFERENCE_FILE) there is nothing to compare against." /> : <DataTable columns={cols} rows={tax} rowKey={(t) => t.entry_key} />}
       </Card>

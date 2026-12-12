@@ -28,7 +28,7 @@ interface LiveData {
   notify: (text: string) => void;
   refresh: () => Promise<void>;
   startRun: (statement: File, invoices: File, start: string, end: string, force: boolean) => Promise<void>;
-  decide: (item: string, decision: DecisionKind, reviewer: string, comment: string) => Promise<void>;
+  decide: (item: string, decision: DecisionKind, reviewer: string, comment: string, payload?: Record<string, unknown>) => Promise<void>;
   resume: () => Promise<void>;
   makeReports: () => Promise<void>;
 }
@@ -132,9 +132,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await load();
   }, [load, notify]);
 
-  const decide: LiveData["decide"] = useCallback(async (item, decision, reviewer, comment) => {
+  const decide: LiveData["decide"] = useCallback(async (item, decision, reviewer, comment, payload) => {
     if (!runId) throw new Error("No run is selected.");
-    await api.decide(runId, item, decision, reviewer, comment);
+    await api.decide(runId, item, decision, reviewer, comment, payload);
     await load();
   }, [runId, load]);
 

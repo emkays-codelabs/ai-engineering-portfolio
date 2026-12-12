@@ -39,7 +39,9 @@ def latest_decisions(session: Session, run_id: uuid.UUID) -> list[MatchDecision]
 def positions_for_run(
     session: Session, run_id: uuid.UUID, tolerance: Decimal = Decimal("0.00")
 ) -> list[InvoicePosition]:
-    invoices = [to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session)]
+    invoices = [
+        to_invoice(i, v) for i, v in invoice_repo.list_invoices_with_vendor(session, run_id)
+    ]
     return invoice_positions(invoices, latest_decisions(session, run_id), tolerance)
 
 

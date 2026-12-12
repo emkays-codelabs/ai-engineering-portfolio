@@ -31,7 +31,7 @@
 | Migrations | Alembic | Decided |
 | PostgreSQL driver | psycopg 3 | Decided |
 | Money | Python `Decimal` + PostgreSQL `NUMERIC(18,2)` | Decided |
-| Reporting | pandas + ReportLab; CSV and PDF | Decided |
+| Reporting | pandas + ReportLab (PDF) + openpyxl (XLSX); CSV, PDF and XLSX (ADR-15) | Decided |
 | Configuration | pydantic-settings / python-dotenv | Decided |
 | Testing | pytest + PostgreSQL test database | Decided |
 | Infrastructure | Docker + Docker Compose | Decided |
@@ -50,7 +50,7 @@ flowchart TD
   DOM --> ORM["SQLAlchemy 2 + psycopg 3 + Alembic"]
   CK --> PG[(PostgreSQL, NUMERIC 18,2)]
   ORM --> PG
-  DOM --> REP["pandas + ReportLab"]
+  DOM --> REP["pandas + ReportLab + openpyxl"]
   UV["uv: environment and lockfile"] -.-> CLI
   DC["Docker Compose"] -.-> PG
 ```
@@ -68,6 +68,7 @@ Resolved by `uv sync` on 06 December 2026 on Python 3.12.12 (these are the versi
 | langgraph-checkpoint / -postgres | 4.3.2 / 3.2.1 | psycopg / psycopg-binary / psycopg-pool | 3.3.9 / 3.3.9 / 3.3.3 |
 | langchain / langchain-core | 1.5.2 / 1.9.1 | pandas | 3.1.2 |
 | pydantic / pydantic-settings | 2.14.4 / 2.16.4 | ReportLab | 5.1.3 |
+| openpyxl | 3.1.5 |
 | PyMuPDF | 2.2 | pytest / pytest-cov / ruff | 9.2.0 / 7.1.0 / 0.17.6 |
 | pdfplumber | 0.11.11 | Typer | 0.29.3 |
 | openai | 3.65.0 | python-dotenv | 1.2.4 |
@@ -126,7 +127,7 @@ Nodes without an agent owner: `database_load_node` (persistence service) and `re
 | Structured-output / JSON mode | **UNVERIFIED** | Not shown |
 | Rate limits, pricing | **UNVERIFIED** | Not shown |
 
-No real EURI client is written until items 1–6 of the verification list in section 5.5 are checked against an authoritative source. Anything unverified stays behind the interface and is covered by a fake.
+**Update (ADR-16, 12 Dec 2026):** a chat adapter (explain, classify, rank) exists behind `LLMClient` and runs only when `LLM_ENABLED=true` and `EURI_API_KEY` is set; its live behaviour is not yet confirmed and vision stays refused. Originally: no real EURI client is written until items 1–6 of the verification list in section 5.5 are checked against an authoritative source. Anything unverified stays behind the interface and is covered by a fake.
 
 ### 5.2 Model allocation
 

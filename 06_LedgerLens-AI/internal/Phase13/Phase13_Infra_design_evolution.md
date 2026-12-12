@@ -15,3 +15,8 @@ flowchart LR
 ```
 
 Wiring: `migrate` runs Alembic and creates the checkpoint tables, then `backend` starts (non-root user, health check on `/health`). The web build bakes in `VITE_API_URL` (`http://127.0.0.1:${LEDGERLENS_API_PORT:-8001}`). Host port 8001 is used because 8000 is taken by other containers on the development machine. `REFERENCE_FILE` points at the vendor master and booked entries inside the image. A root `.dockerignore` keeps `.env`, data and `node_modules` out of the build context, and the nginx config adds `nosniff`, frame and referrer headers. The compose password has no default.
+
+
+## Closing round (12 Dec 2026)
+
+No new services or ports. Migration `0003` runs in the existing one-shot `migrate` container. The web bundle is split per screen (main chunk 349 kB). The API refuses request bodies over twice the file limit plus 1 MiB before spooling them.

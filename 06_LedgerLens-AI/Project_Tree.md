@@ -20,7 +20,7 @@ LedgerLens AI/
 ├── assets/branding/                 # exists: source of truth for brand assets (README.md + 5 PNG variants)
 ├── PLAN.md                          # exists: 14-phase implementation roadmap (Phases 00-13)
 ├── TASK_TRACKER.md                  # exists: task-level tracking for PLAN.md
-├── adr/                             # exists: architecture decision records ADR-01..ADR-09 (README.md index)
+├── adr/                             # exists: architecture decision records ADR-01..ADR-15 (README.md index; ADR-15 reporting v2)
 ├── MEMORY.md                        # exists: durable project decisions
 ├── README.md                        # exists: overview, diagrams, quick start, glossary
 ├── pyproject.toml                   # exists: name `ledgerlens`, requires-python >=3.12,<3.13, script `ledgerlens = "app.cli:app"`, uv_build (module-root `backend`)
@@ -30,7 +30,7 @@ LedgerLens AI/
 ├── docker-compose.yml               # exists: PostgreSQL 17 service (host port 5433), healthcheck, named volume
 ├── alembic.ini                      # exists: Alembic config (URL and script location supplied by `app.database`)
 ├── alembic/                         # exists: `env.py`, `sql/0001_baseline.sql` (LLD Appendix A, verbatim)
-│   └── versions/                    # exists: `baseline_migration.py` (revision 0001)
+│   └── versions/                    # exists: `baseline_migration.py` (0001), the append-only triggers (0002), `0003_link_records_to_documents.py` (backfills `source_document_id`), `0004_finding_actions.py` (finding actions and their append-only events), `0005_report_format_xlsx.py` (allows the XLSX report format)
 ├── material/                        # exists, read-only source pack
 │   ├── Client Requirements Document.pdf
 │   ├── 02_Synthetic_Bank_Statement.pdf
@@ -52,14 +52,15 @@ LedgerLens AI/
 │       ├── logging_config.py            # exists: structured JSON logging
 │       ├── agents/                      # nexus, docuvision, reconex, sentrix, taxora, auditra
 │       ├── graph/                       # exists (Phase 08): state, nodes, edges, builder, checkpointing, retry_policy
-│       ├── llm/                         # exists (Phase 09): base (LLMClient), validation, fake, logged, euri (refusing stub, ADR-14)
+│       ├── llm/                         # exists (Phase 09): base (LLMClient), validation, fake, logged, euri (chat adapter, vision refused; ADR-14, ADR-16), stats (in-process call counters)
 │       ├── extraction/                  # pymupdf_extractor, pdfplumber_extractor, vision, statement and invoice parsers
 │       ├── domain/                      # normalization, categorization, matching, duplicates, overpayment, anomalies, tax
 │       ├── tools/                       # the eight mandatory tools (no payment/refund tool)
 │       ├── schemas/                     # Pydantic models
 │       ├── repositories/                # SQLAlchemy; all SQL lives here
 │       ├── services/                    # audit-run, ingestion, review (review.py exists, Phase 07)
-│       └── reporting/                   # exists (Phase 07): data.py, narrative.py, csv_report.py, pdf_report.py
+│       └── reporting/                   # exists (Phase 07, v2 in Phase 14): data.py, narrative.py, csv_report.py, pdf_report.py, xlsx_report.py, charts.py, labels.py, interpretation.py; domain/exposure.py; services/actions.py and repositories/actions.py (finding actions, migration 0004); docs/plans/ (assessment, Part A design)
+│       └── metrics/                     # exists (Phase 15, ADR-17): definitions, calculations, collector, alerts, prometheus, catalogue_doc; repositories/metrics.py; GET /api/v1/metrics; docs/METRIC_CATALOGUE.md, METRICS_AND_EVALUATION.md, OBSERVABILITY_ARCHITECTURE.md
 ├── data/                            # skeleton: local inputs, git-ignored apart from .gitkeep
 ├── reports/                         # skeleton: generated output, git-ignored apart from .gitkeep
 └── tests/                           # conftest.py; 45 tests (Phase 00 and Phase 01)
@@ -110,7 +111,7 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `internal/Phase0` ... `internal/PhaseN` (one folder per phase, four .md files each: explainer, system-design evolution, infra evolution, interview Q&A; Phases 00-06 exist) | exists |
 | `backend/app/domain/` (money, similarity, normalization, categorization, matching, duplicates, overpayment, tax, validators), `backend/app/schemas/` (enums, common, records, findings, llm), `tests/fixtures/supplied_data.py` | exist and are tested (Phase 02) |
 | `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
-| `data/`, `reports/`, other `backend/app/` sub-packages | `data/` and `reports/` are empty until Phase 07 and 10; The api package (routes, schemas, errors, deps, main) exists since Phase 11, with `services/queries.py`; `docs/API_CONTRACT.md` documents it. Phases 02-06 modules (domain, schemas, extraction, tools, DOCUVISION/RECONEX/SENTRIX/TAXORA agents) exist. `tests/integration/supplied_load.py` loads the supplied PDFs. ADR-12 is in `adr/` |
+| `data/`, `reports/`, other `backend/app/` sub-packages | `data/` and `reports/` are empty until Phase 07 and 10; The api package (routes, schemas, errors, deps, limits, main) exists since Phase 11 (`limits.py` is the stream-time request-size cap); `domain/errors.py` holds `NotFound` and `RuleViolation`, the only errors the API maps to 404 and 409, with `services/queries.py`; `docs/API_CONTRACT.md` documents it. Phases 02-06 modules (domain, schemas, extraction, tools, DOCUVISION/RECONEX/SENTRIX/TAXORA agents) exist. `tests/integration/supplied_load.py` loads the supplied PDFs. ADR-12 is in `adr/` |
 
 ---
 

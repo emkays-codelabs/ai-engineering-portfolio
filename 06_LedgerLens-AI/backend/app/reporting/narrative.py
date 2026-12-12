@@ -7,6 +7,8 @@ sentence is derived from stored values (docs/LLD.md sections 7 and 11).
 from __future__ import annotations
 
 import logging
+import threading
+import weakref
 from typing import Any
 
 from app.llm.base import CapabilityNotVerified, LLMResponseInvalid
@@ -52,6 +54,14 @@ def narrative(
     )
 
 
+# A validated model narrative depends only on the facts, so it is remembered per client: GET
+# /findings and repeated report requests must not call the provider every time. The cache lives
+# and dies with the client object. Failures are not cached (they may be transient). Bounded.
+_CACHE_LIMIT = 512
+_cache_lock = threading.Lock()
+_caches: weakref.WeakKeyDictionary[Any, dict[tuple, str]] = weakref.WeakKeyDictionary()
+
+
 def narrative_with_llm(
     client: Any | None,
     *,
@@ -76,6 +86,15 @@ def narrative_with_llm(
              "sources": ", ".join(source_ids)}  # fmt: skip
     if amount is not None:
         facts["amount"] = amount
+    key = (tuple(sorted(facts.items())), tuple(source_ids))
+    try:
+        with _cache_lock:
+            cache = _caches.setdefault(client, {})
+    except TypeError:  # a client that cannot be weakly referenced is simply not cached
+        cache = {}
+    cached = cache.get(key)
+    if cached is not None:
+        return cached, "LLM"
     try:
         result = client.explain(facts, source_ids)
         validate_explanation(result, facts, source_ids)
@@ -85,7 +104,44 @@ def narrative_with_llm(
     except Exception as exc:  # noqa: BLE001 - a provider fault must never fail the report
         log.warning("narrative falls back to the template: %s", type(exc).__name__)
         return template, "TEMPLATE"
-    return f"{result.text} {DISCLAIMER}", "LLM"
+    text = f"{result.text} {DISCLAIMER}"
+    with _cache_lock:  # GET /findings runs in a thread pool
+        if len(cache) >= _CACHE_LIMIT:
+            cache.pop(next(iter(cache)), None)
+        cache[key] = text
+    return text, "LLM"
+
+
+def validated_explanation(
+    client: Any, facts: dict[str, str], evidence_ids: list[str]
+) -> str | None:
+    """A model's wording for `facts` if it passes every guardrail, else None (caller falls back).
+
+    Cached per client and facts like the finding narratives, so repeated reports do not call the
+    provider again. Failures are not cached.
+    """
+    key = (tuple(sorted(facts.items())), tuple(evidence_ids), "overview")
+    try:
+        with _cache_lock:
+            cache = _caches.setdefault(client, {})
+    except TypeError:
+        cache = {}
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    try:
+        text = validate_explanation(client.explain(facts, evidence_ids), facts, evidence_ids).text
+    except (LLMResponseInvalid, CapabilityNotVerified) as exc:
+        log.info("overview falls back to the deterministic text: %s", getattr(exc, "code", "ERROR"))
+        return None
+    except Exception as exc:  # noqa: BLE001 - a provider fault must never fail the report
+        log.warning("overview falls back to the deterministic text: %s", type(exc).__name__)
+        return None
+    with _cache_lock:
+        if len(cache) >= _CACHE_LIMIT:
+            cache.pop(next(iter(cache)), None)
+        cache[key] = text
+    return text
 
 
 def model_label(client: Any | None) -> str:

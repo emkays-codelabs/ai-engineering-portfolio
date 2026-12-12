@@ -32,7 +32,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, selectedKey, e
                 key={c.key}
                 scope="col"
                 aria-sort={sort?.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
-                className={`px-4 py-2.5 font-medium ${c.align === "right" ? "text-right" : ""}`}
+                className={`px-4 py-2 font-medium ${c.align === "right" ? "text-right" : ""}`}
               >
                 {c.sortValue ? (
                   <button
@@ -56,12 +56,13 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, selectedKey, e
               <tr
                 key={k}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                onKeyDown={onRowClick ? (e) => e.key === "Enter" && onRowClick(r) : undefined}
+                onKeyDown={onRowClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowClick(r); } } : undefined}
+                aria-current={onRowClick && selectedKey === k ? "true" : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
                 className={`border-b border-line last:border-0 ${onRowClick ? "cursor-pointer hover:bg-surface-2/50" : ""} ${selectedKey === k ? "bg-teal/5" : ""}`}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 align-middle ${c.align === "right" ? "text-right" : ""}`}>{c.render(r)}</td>
+                  <td key={c.key} className={`px-4 py-2 align-middle ${c.align === "right" ? "text-right" : ""}`}>{c.render(r)}</td>
                 ))}
               </tr>
             );

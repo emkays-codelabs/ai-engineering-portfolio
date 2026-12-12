@@ -38,6 +38,12 @@ def list_run_documents(session: Session, run_id: uuid.UUID) -> list[SourceDocume
     return list(session.execute(stmt).scalars())
 
 
+def run_document_ids(session: Session, run_id: uuid.UUID) -> list[int]:
+    """Ids of the documents attached to a run. Empty for a run with none (direct service use)."""
+    stmt = select(AuditRunDocument.source_document_id).where(AuditRunDocument.run_id == run_id)
+    return list(session.execute(stmt).scalars())
+
+
 def link_document_to_run(session: Session, run_id: uuid.UUID, source_document_id: int) -> None:
     session.execute(
         pg_insert(AuditRunDocument)

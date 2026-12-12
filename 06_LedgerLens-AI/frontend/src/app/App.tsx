@@ -1,18 +1,20 @@
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAuth } from "./Auth";
 import { Landing } from "../features/landing/Landing";
 import { Login } from "../features/auth/Login";
 import { AppLayout } from "../layouts/AppLayout";
-import { Dashboard } from "../features/dashboard/Dashboard";
-import { AuditRuns } from "../features/audit-runs/AuditRuns";
-import { Documents } from "../features/documents/Documents";
-import { Reconciliation } from "../features/reconciliation/Reconciliation";
-import { Anomalies } from "../features/anomalies/Anomalies";
-import { TaxIntelligence } from "../features/tax-intelligence/TaxIntelligence";
-import { AuditFindings } from "../features/audit-findings/AuditFindings";
-import { HumanReview } from "../features/human-review/HumanReview";
-import { Reports } from "../features/reports/Reports";
-import { SettingsPage } from "../features/settings/SettingsPage";
+const Dashboard = lazy(() => import("../features/dashboard/Dashboard").then((m) => ({ default: m.Dashboard })));
+const AuditRuns = lazy(() => import("../features/audit-runs/AuditRuns").then((m) => ({ default: m.AuditRuns })));
+const Documents = lazy(() => import("../features/documents/Documents").then((m) => ({ default: m.Documents })));
+const Reconciliation = lazy(() => import("../features/reconciliation/Reconciliation").then((m) => ({ default: m.Reconciliation })));
+const Anomalies = lazy(() => import("../features/anomalies/Anomalies").then((m) => ({ default: m.Anomalies })));
+const TaxIntelligence = lazy(() => import("../features/tax-intelligence/TaxIntelligence").then((m) => ({ default: m.TaxIntelligence })));
+const AuditFindings = lazy(() => import("../features/audit-findings/AuditFindings").then((m) => ({ default: m.AuditFindings })));
+const HumanReview = lazy(() => import("../features/human-review/HumanReview").then((m) => ({ default: m.HumanReview })));
+const Reports = lazy(() => import("../features/reports/Reports").then((m) => ({ default: m.Reports })));
+const Metrics = lazy(() => import("../features/metrics/Metrics").then((m) => ({ default: m.Metrics })));
+const SettingsPage = lazy(() => import("../features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 export function App() {
   return (
@@ -29,6 +31,7 @@ export function App() {
         <Route path="audit-findings" element={<AuditFindings />} />
         <Route path="human-review" element={<HumanReview />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="metrics" element={<Metrics />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

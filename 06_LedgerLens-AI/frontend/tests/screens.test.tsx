@@ -87,7 +87,7 @@ describe("human review", () => {
     await user.type(name, "Asha");
     await user.type(screen.getByLabelText("Comment"), "checked");
     await user.click(screen.getByRole("button", { name: /Confirm approve/ }));
-    await waitFor(() => expect(decide).toHaveBeenCalledWith("EXCEPTION:1", "APPROVE", "Asha", "checked"));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith("EXCEPTION:1", "APPROVE", "Asha", "checked", undefined));
   });
   it("records the decision for the item the dialog was opened on, even if the queue re-orders", async () => {
     const second = { ...items[0], item: "EXCEPTION:2" };
@@ -101,7 +101,7 @@ describe("human review", () => {
     spy.mockReturnValue(base({ reviewItems: [second, items[0]], exceptions: [finding], decide }));
     view.rerender(<MemoryRouter><AuthProvider><HumanReview /></AuthProvider></MemoryRouter>);
     await user.click(screen.getByRole("button", { name: /Confirm approve/ }));
-    await waitFor(() => expect(decide).toHaveBeenCalledWith("EXCEPTION:1", "APPROVE", "Asha", ""));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith("EXCEPTION:1", "APPROVE", "Asha", "", undefined));
   });
   it("blocks a blank reviewer name", async () => {
     const decide = vi.fn();

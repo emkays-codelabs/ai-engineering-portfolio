@@ -26,14 +26,14 @@ describe("API client against the backend OpenAPI document", () => {
     const f = new File(["x"], "a.pdf", { type: "application/pdf" });
     try {
       await Promise.all([
-      api.settings(), api.runs(), api.run(id), api.startRun(f, f, "2026-04-01", "2026-04-30", false), api.resume(id),
+      api.settings(), api.metrics(), api.metrics(id), api.runs(), api.run(id), api.startRun(f, f, "2026-04-01", "2026-04-30", false), api.resume(id),
       api.documents(id), api.transactions(id), api.tax(id), api.findings(id), api.reviewItems(id), api.decisions(id),
       api.decide(id, "EXCEPTION:1", "APPROVE", "Asha", ""), api.reports(id), api.makeReports(id),
     ]);
     } finally {
       vi.unstubAllGlobals();
     }
-    expect(seen.length).toBe(14);
+    expect(seen.length).toBe(16);
     for (const call of seen) {
       const hit = Object.entries(spec.paths).find(([tpl]) => matches(tpl, call.path));
       expect(hit, `${call.method} ${call.path} is not in the API`).toBeDefined();

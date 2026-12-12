@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.domain.errors import NotFound, RuleViolation
+
 log = logging.getLogger(__name__)
 
 
@@ -39,12 +41,12 @@ def install(app: FastAPI) -> None:
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         return json_error(exc.status_code, "HTTP_ERROR", str(exc.detail))
 
-    @app.exception_handler(LookupError)
-    async def _missing(_: Request, exc: LookupError) -> JSONResponse:
+    @app.exception_handler(NotFound)
+    async def _missing(_: Request, exc: NotFound) -> JSONResponse:
         return json_error(404, "NOT_FOUND", str(exc))
 
-    @app.exception_handler(ValueError)
-    async def _rule(_: Request, exc: ValueError) -> JSONResponse:
+    @app.exception_handler(RuleViolation)
+    async def _rule(_: Request, exc: RuleViolation) -> JSONResponse:
         return json_error(409, "RULE_VIOLATION", str(exc))
 
     @app.exception_handler(Exception)

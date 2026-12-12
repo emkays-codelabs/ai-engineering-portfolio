@@ -184,6 +184,30 @@ If the owner wants these moved, record it as an ADR first.
 
 **Acceptance:** T-35 (end-to-end oracle journey passes), T-36 (security checklist and dependency audits recorded, open findings listed), T-37 (clean-checkout run succeeds), and a recorded documentation consistency check with no unexplained difference between docs and product. All results are recorded as executed.
 
+## 16a. Phase 14 — Reporting v2 (ADR-15; Part A of the enhancement plan)
+
+**Status: built and verified on 12 December 2026** (321 backend and 123 frontend tests passed; the PDF and XLSX were rendered and inspected; see `TASK_TRACKER.md`).
+
+**Goal:** a professional PDF, a six-sheet XLSX workbook (a seventh, Run Metrics, was added in Phase 15; CSV unchanged), a de-duplicated exposure model, AI interpretation with a deterministic fallback, and a finding-action tracker.
+
+**Scope:** `domain/exposure.py`, `reporting/{labels,charts,interpretation,xlsx_report}.py`, a rewritten `pdf_report.py`, richer `ReportData`, migration 0004 (`finding_actions`, append-only `finding_action_events`), action routes, XLSX download, an actions panel in the finding dialog. Design: `docs/plans/PART_A_DESIGN.md`; assessment and the A/B/C plan: `docs/plans/ENHANCEMENT_ASSESSMENT_AND_PLAN.md`.
+
+**Not in this phase:** Part B (metrics and observability) and Part C (RapidFuzz, evaluation harness, optional ML) each wait for the owner's approval and their own ADR. EURI stays the only provider and stays unverified (ADR-14); no embeddings.
+
+**Acceptance:** exposure never double counts (oracle: payment-side 177,000.00); PDF and XLSX render and are inspected; CSV columns unchanged; reports change no finding or run status; AI off or failing leaves a complete report.
+
+## 16b. Phase 15 — Metrics and observability (ADR-17; Part B of the enhancement plan)
+
+**Status: built and verified on 12 December 2026** (344 backend and 130 frontend tests passed; see `TASK_TRACKER.md`). Also in this part: the EURI chat adapter (ADR-16).
+
+**Goal:** metrics computed from PostgreSQL with NOT_AVAILABLE instead of zero, alerts, an optional Prometheus text endpoint (off), a Metrics & Observability page that explains each metric, and metric sections in the PDF and XLSX.
+
+**Scope:** `backend/app/metrics/` (definitions, calculations, collector, alerts, prometheus, catalogue_doc), `repositories/metrics.py`, `llm/stats.py`, `GET /api/v1/metrics[/prometheus]`, thresholds in `config.py` and `.env.example`, the frontend Metrics page, the XLSX "Run Metrics" sheet (workbook is now seven sheets) and the PDF "Audit run metrics" section, `docs/METRIC_CATALOGUE.md` (generated, test-guarded), `METRICS_AND_EVALUATION.md`, `OBSERVABILITY_ARCHITECTURE.md`.
+
+**Not in this phase:** Grafana and a Prometheus compose profile, metric history, tool and extraction-method capture, labelled evaluation data, and Part C (RapidFuzz, evaluation harness, optional ML), which waits for the owner.
+
+**Acceptance:** the catalogue, document and API list the same metrics; a missing value is never zero; alerts on missing data are UNKNOWN; report metrics equal the API's; the page explains every metric.
+
 ## 17. Cross-phase requirements
 
 1. **Testing:** unit tests with every domain module; integration tests with repositories and tools; no SQLite; fake LLM only.

@@ -23,11 +23,11 @@ The API address defaults to `http://127.0.0.1:8000`; override it at build time w
 
 ## Screens
 
-Landing (`/`), reviewer name (`/login`), Dashboard, Audit Runs (upload two PDFs, run, continue after review), Documents, Reconciliation, Anomalies, Tax Intelligence, Audit Findings, Human Review, Reports (generate and download CSV and PDF), Settings (read-only thresholds).
+Landing (`/`), reviewer name (`/login`), Dashboard, Audit Runs (upload two PDFs, run, continue after review), Documents, Reconciliation, Anomalies, Tax Intelligence, Audit Findings, Human Review, Reports (generate and download PDF, XLSX and CSV; follow-up actions are recorded from an Audit Findings evidence dialog), Settings (read-only thresholds).
 
 ## Tests
 
-`npm run test` runs 75 Vitest tests: contract, mapping, no money arithmetic, empty and data states per screen, the review decision flow (typed reviewer, blank reviewer blocked, server error shown) and axe checks (no serious violations). The browser journey (`e2e/journey.spec.ts`, Playwright) is driven by `tests/integration/test_browser_journey.py`, which starts the API and a build of this app; run `npx playwright install chromium` once.
+`npm run test` runs 130 Vitest tests (including the Metrics & Observability page): contract, mapping, no money arithmetic, empty and data states per screen, the review decision flow (typed reviewer, blank reviewer blocked, server error shown) and axe checks (no serious violations). The browser journey (`e2e/journey.spec.ts`, Playwright) is driven by `tests/integration/test_browser_journey.py`, which starts the API and a build of this app; run `npx playwright install chromium` once.
 
 ## Known limits
 

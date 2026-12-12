@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import errors
 from app.api.deps import AppState
+from app.api.limits import BodyLimitMiddleware
 from app.api.routes import health_router, router
 from app.config import Settings, get_settings
-from app.database import create_db_engine, to_libpq_dsn
+from app.database import create_db_engine, session_scope, to_libpq_dsn
 from app.graph.nodes import GraphContext
+from app.repositories import runs as run_repo
+
+log = logging.getLogger(__name__)
 
 VERSION = "1.0.0"
 
@@ -32,6 +38,17 @@ def build_context(settings: Settings) -> GraphContext:
     return GraphContext.from_settings(engine, settings, **extra)
 
 
+def _fail_stale_runs(ctx: GraphContext) -> None:
+    """A run left CREATED or RUNNING belonged to a process that is gone: mark it FAILED."""
+    try:
+        with session_scope(ctx.engine) as s:
+            swept = run_repo.fail_unfinished_runs(s)
+        if swept:
+            log.warning("marked %d run(s) left unfinished by a previous process as FAILED", swept)
+    except Exception as exc:  # noqa: BLE001 - startup must not depend on the sweep
+        log.error("startup sweep skipped: %s", type(exc).__name__)
+
+
 def create_app(
     settings: Settings | None = None, ctx: GraphContext | None = None, dsn: str | None = None
 ) -> FastAPI:
@@ -50,6 +67,9 @@ def create_app(
         "Reviewer identity is a recorded name, not a login.",
     )
     app.state.ledgerlens = AppState(settings, ctx, dsn, upload_dir, reports_dir)
+    _fail_stale_runs(ctx)
+    # Two PDFs plus form fields: refuse anything larger while it streams in.
+    app.add_middleware(BodyLimitMiddleware, max_bytes=2 * ctx.max_upload_bytes + 1024 * 1024)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.api_cors_origins,

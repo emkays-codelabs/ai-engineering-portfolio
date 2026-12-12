@@ -280,3 +280,35 @@ class WorkflowEvent(Base):
     status: Mapped[str] = mapped_column(Text)
     detail: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class FindingAction(Base):
+    """Follow-up work on a finding. Its status never changes the finding's status (ADR-15)."""
+
+    __tablename__ = "finding_actions"
+    action_id: Mapped[int] = _id()
+    exception_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("audit_exceptions.exception_id")
+    )
+    action_description: Mapped[str] = mapped_column(Text)
+    owner: Mapped[str | None] = mapped_column(Text)
+    owner_role: Mapped[str | None] = mapped_column(Text)
+    required_evidence: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="NOT_STARTED")
+    due_date: Mapped[date | None] = mapped_column(Date)
+    created_by: Mapped[str] = mapped_column(Text)
+    updated_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class FindingActionEvent(Base):
+    __tablename__ = "finding_action_events"
+    event_id: Mapped[int] = _id()
+    action_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("finding_actions.action_id"))
+    event_type: Mapped[str] = mapped_column(Text)
+    from_status: Mapped[str | None] = mapped_column(Text)
+    to_status: Mapped[str | None] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(Text)
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)

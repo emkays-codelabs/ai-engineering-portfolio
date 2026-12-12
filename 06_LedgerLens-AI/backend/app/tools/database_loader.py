@@ -62,6 +62,8 @@ def load_records_to_db(
     invoices: Sequence[Invoice],
     accounting_entries: Sequence[AccountingEntry] = (),
     vendor_master: Sequence[str] = (),
+    statement_document_id: int | None = None,
+    invoices_document_id: int | None = None,
 ) -> LoadResult:
     """Load extracted records. The caller owns the transaction (commit or roll back).
 
@@ -89,6 +91,7 @@ def load_records_to_db(
             "source_file": i.source.source_file,
             "source_page": i.source.source_page,
             "source_record_key": i.source.record_key,
+            "source_document_id": invoices_document_id,
         }
         for i in invoices
     ]
@@ -117,6 +120,7 @@ def load_records_to_db(
             "source_file": t.source.source_file,
             "source_page": t.source.source_page,
             "source_record_key": t.source.record_key,
+            "source_document_id": statement_document_id,
         }
         for t in transactions
     ]
@@ -140,6 +144,22 @@ def load_records_to_db(
         result.accounting_inserted = inserted.inserted
         result.conflicts += inserted.conflicts
 
+    # Rows stored before the link existed are repaired when the same file is loaded again.
+    # Rows that collided with different content or another document are never linked: they are
+    # not this document's records.
+    clash = set(result.conflicts)
+    if invoices_document_id is not None:
+        invoice_repo.link_invoices_to_document(
+            session,
+            [i.source.record_key for i in invoices if i.source.record_key not in clash],
+            invoices_document_id,
+        )
+    if statement_document_id is not None:
+        txn_repo.link_to_document(
+            session,
+            [t.source.record_key for t in transactions if t.source.record_key not in clash],
+            statement_document_id,
+        )
     result.categorized = categorize_pending(session)
     return result
 

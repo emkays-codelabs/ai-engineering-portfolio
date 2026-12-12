@@ -1,1008 +1,82 @@
 {
-  "components": {
-    "schemas": {
-      "Body_create_run_api_v1_runs_post": {
-        "properties": {
-          "force_new": {
-            "default": false,
-            "title": "Force New",
-            "type": "boolean"
-          },
-          "invoices": {
-            "contentMediaType": "application/octet-stream",
-            "description": "Vendor invoices PDF",
-            "format": "binary",
-            "title": "Invoices",
-            "type": "string"
-          },
-          "period_end": {
-            "format": "date",
-            "title": "Period End",
-            "type": "string"
-          },
-          "period_start": {
-            "format": "date",
-            "title": "Period Start",
-            "type": "string"
-          },
-          "statement": {
-            "contentMediaType": "application/octet-stream",
-            "description": "Bank statement PDF",
-            "format": "binary",
-            "title": "Statement",
-            "type": "string"
-          }
-        },
-        "required": [
-          "statement",
-          "invoices",
-          "period_start",
-          "period_end"
-        ],
-        "title": "Body_create_run_api_v1_runs_post",
-        "type": "object"
-      },
-      "DecisionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "comment": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment"
-          },
-          "decision": {
-            "enum": [
-              "APPROVE",
-              "REJECT",
-              "REQUEST_MORE_EVIDENCE",
-              "CORRECT",
-              "ABORT"
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "item": {
-            "description": "EXCEPTION:<id>, MATCH_CANDIDATE:<id> or EXTRACTION_FAILURE",
-            "title": "Item",
-            "type": "string"
-          },
-          "payload": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Payload"
-          },
-          "reviewer": {
-            "description": "Recorded name; no login",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Reviewer",
-            "type": "string"
-          }
-        },
-        "required": [
-          "item",
-          "decision",
-          "reviewer"
-        ],
-        "title": "DecisionIn",
-        "type": "object"
-      },
-      "DecisionOut": {
-        "properties": {
-          "decision_id": {
-            "title": "Decision Id",
-            "type": "integer"
-          },
-          "exception_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exception Status"
-          }
-        },
-        "required": [
-          "decision_id"
-        ],
-        "title": "DecisionOut",
-        "type": "object"
-      },
-      "DecisionView": {
-        "properties": {
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "decision": {
-            "title": "Decision",
-            "type": "string"
-          },
-          "decision_id": {
-            "title": "Decision Id",
-            "type": "integer"
-          },
-          "exception_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exception Id"
-          },
-          "item_type": {
-            "title": "Item Type",
-            "type": "string"
-          },
-          "reviewer": {
-            "title": "Reviewer",
-            "type": "string"
-          }
-        },
-        "required": [
-          "decision_id",
-          "item_type",
-          "decision",
-          "reviewer",
-          "created_at"
-        ],
-        "title": "DecisionView",
-        "type": "object"
-      },
-      "DocumentView": {
-        "properties": {
-          "doc_type": {
-            "title": "Doc Type",
-            "type": "string"
-          },
-          "document_id": {
-            "title": "Document Id",
-            "type": "integer"
-          },
-          "file_name": {
-            "title": "File Name",
-            "type": "string"
-          },
-          "page_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page Count"
-          },
-          "sha256": {
-            "title": "Sha256",
-            "type": "string"
-          }
-        },
-        "required": [
-          "document_id",
-          "doc_type",
-          "file_name",
-          "sha256"
-        ],
-        "title": "DocumentView",
-        "type": "object"
-      },
-      "DocumentsResponse": {
-        "properties": {
-          "documents": {
-            "items": {
-              "$ref": "#/components/schemas/DocumentView"
-            },
-            "title": "Documents",
-            "type": "array"
-          },
-          "validation_issues": {
-            "items": {
-              "$ref": "#/components/schemas/IssueView"
-            },
-            "title": "Validation Issues",
-            "type": "array"
-          }
-        },
-        "required": [
-          "documents",
-          "validation_issues"
-        ],
-        "title": "DocumentsResponse",
-        "type": "object"
-      },
-      "ErrorBody": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ],
-        "title": "ErrorBody",
-        "type": "object"
-      },
-      "ErrorResponse": {
-        "properties": {
-          "error": {
-            "$ref": "#/components/schemas/ErrorBody"
-          }
-        },
-        "required": [
-          "error"
-        ],
-        "title": "ErrorResponse",
-        "type": "object"
-      },
-      "FindingView": {
-        "properties": {
-          "amount": {
-            "title": "Amount",
-            "type": "string"
-          },
-          "decisions": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Decisions",
-            "type": "array"
-          },
-          "evidence_complete": {
-            "title": "Evidence Complete",
-            "type": "boolean"
-          },
-          "exception_id": {
-            "title": "Exception Id",
-            "type": "integer"
-          },
-          "exception_type": {
-            "title": "Exception Type",
-            "type": "string"
-          },
-          "follow_up": {
-            "title": "Follow Up",
-            "type": "string"
-          },
-          "narrative": {
-            "title": "Narrative",
-            "type": "string"
-          },
-          "narrative_source": {
-            "title": "Narrative Source",
-            "type": "string"
-          },
-          "related_invoice": {
-            "title": "Related Invoice",
-            "type": "string"
-          },
-          "related_transaction": {
-            "title": "Related Transaction",
-            "type": "string"
-          },
-          "severity": {
-            "title": "Severity",
-            "type": "string"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/SourceView"
-            },
-            "title": "Sources",
-            "type": "array"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "exception_id",
-          "exception_type",
-          "severity",
-          "status",
-          "amount",
-          "related_invoice",
-          "related_transaction",
-          "narrative",
-          "narrative_source",
-          "follow_up",
-          "sources",
-          "decisions",
-          "evidence_complete"
-        ],
-        "title": "FindingView",
-        "type": "object"
-      },
-      "Health": {
-        "properties": {
-          "database": {
-            "enum": [
-              "ok",
-              "unavailable"
-            ],
-            "title": "Database",
-            "type": "string"
-          },
-          "status": {
-            "const": "ok",
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "database"
-        ],
-        "title": "Health",
-        "type": "object"
-      },
-      "IssueView": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          },
-          "record_ref": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Record Ref"
-          },
-          "severity": {
-            "title": "Severity",
-            "type": "string"
-          },
-          "source_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Page"
-          }
-        },
-        "required": [
-          "code",
-          "severity",
-          "message"
-        ],
-        "title": "IssueView",
-        "type": "object"
-      },
-      "MatchView": {
-        "properties": {
-          "confidence": {
-            "title": "Confidence",
-            "type": "string"
-          },
-          "invoice_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Invoice Id"
-          },
-          "match_type": {
-            "title": "Match Type",
-            "type": "string"
-          },
-          "matched_amount": {
-            "title": "Matched Amount",
-            "type": "string"
-          },
-          "rationale": {
-            "title": "Rationale",
-            "type": "string"
-          },
-          "review_status": {
-            "title": "Review Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "match_type",
-          "matched_amount",
-          "confidence",
-          "review_status",
-          "rationale"
-        ],
-        "title": "MatchView",
-        "type": "object"
-      },
-      "ReportIn": {
-        "additionalProperties": false,
-        "properties": {
-          "formats": {
-            "items": {
-              "enum": [
-                "csv",
-                "pdf"
-              ],
-              "type": "string"
-            },
-            "minItems": 1,
-            "title": "Formats",
-            "type": "array"
-          }
-        },
-        "title": "ReportIn",
-        "type": "object"
-      },
-      "ReportView": {
-        "properties": {
-          "artifact_id": {
-            "title": "Artifact Id",
-            "type": "integer"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "download_url": {
-            "title": "Download Url",
-            "type": "string"
-          },
-          "format": {
-            "title": "Format",
-            "type": "string"
-          },
-          "sha256": {
-            "title": "Sha256",
-            "type": "string"
-          }
-        },
-        "required": [
-          "artifact_id",
-          "format",
-          "sha256",
-          "created_at",
-          "download_url"
-        ],
-        "title": "ReportView",
-        "type": "object"
-      },
-      "ReviewItemView": {
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "item": {
-            "title": "Item",
-            "type": "string"
-          },
-          "severity": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Severity"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "type": {
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "item",
-          "type",
-          "status"
-        ],
-        "title": "ReviewItemView",
-        "type": "object"
-      },
-      "RunCounts": {
-        "properties": {
-          "findings": {
-            "title": "Findings",
-            "type": "integer"
-          },
-          "findings_by_type": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Findings By Type",
-            "type": "object"
-          },
-          "matched": {
-            "title": "Matched",
-            "type": "integer"
-          },
-          "open_findings": {
-            "title": "Open Findings",
-            "type": "integer"
-          },
-          "transactions": {
-            "title": "Transactions",
-            "type": "integer"
-          },
-          "unmatched": {
-            "title": "Unmatched",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "transactions",
-          "matched",
-          "unmatched",
-          "findings",
-          "open_findings",
-          "findings_by_type"
-        ],
-        "title": "RunCounts",
-        "type": "object"
-      },
-      "RunCreated": {
-        "properties": {
-          "reused": {
-            "default": false,
-            "title": "Reused",
-            "type": "boolean"
-          },
-          "run_id": {
-            "title": "Run Id",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "run_id",
-          "status"
-        ],
-        "title": "RunCreated",
-        "type": "object"
-      },
-      "RunSummary": {
-        "properties": {
-          "completed_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completed At"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/RunCounts"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "period_end": {
-            "format": "date",
-            "title": "Period End",
-            "type": "string"
-          },
-          "period_start": {
-            "format": "date",
-            "title": "Period Start",
-            "type": "string"
-          },
-          "run_id": {
-            "title": "Run Id",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "run_id",
-          "status",
-          "period_start",
-          "period_end",
-          "created_at",
-          "counts"
-        ],
-        "title": "RunSummary",
-        "type": "object"
-      },
-      "RunView": {
-        "properties": {
-          "completed_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completed At"
-          },
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "period_end": {
-            "format": "date",
-            "title": "Period End",
-            "type": "string"
-          },
-          "period_start": {
-            "format": "date",
-            "title": "Period Start",
-            "type": "string"
-          },
-          "run_id": {
-            "title": "Run Id",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "run_id",
-          "status",
-          "period_start",
-          "period_end",
-          "created_at"
-        ],
-        "title": "RunView",
-        "type": "object"
-      },
-      "SettingsView": {
-        "properties": {
-          "euri_vision_enabled": {
-            "title": "Euri Vision Enabled",
-            "type": "boolean"
-          },
-          "llm_enabled": {
-            "title": "Llm Enabled",
-            "type": "boolean"
-          },
-          "thresholds": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Thresholds",
-            "type": "object"
-          }
-        },
-        "required": [
-          "thresholds",
-          "llm_enabled",
-          "euri_vision_enabled"
-        ],
-        "title": "SettingsView",
-        "type": "object"
-      },
-      "SourceView": {
-        "properties": {
-          "file": {
-            "title": "File",
-            "type": "string"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
-          "source_id": {
-            "title": "Source Id",
-            "type": "string"
-          },
-          "source_type": {
-            "title": "Source Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source_type",
-          "source_id",
-          "file"
-        ],
-        "title": "SourceView",
-        "type": "object"
-      },
-      "TaxView": {
-        "properties": {
-          "booked_tax": {
-            "title": "Booked Tax",
-            "type": "string"
-          },
-          "difference": {
-            "title": "Difference",
-            "type": "string"
-          },
-          "entry_key": {
-            "title": "Entry Key",
-            "type": "string"
-          },
-          "invoice_id": {
-            "title": "Invoice Id",
-            "type": "string"
-          },
-          "invoice_tax": {
-            "title": "Invoice Tax",
-            "type": "string"
-          },
-          "is_mismatch": {
-            "title": "Is Mismatch",
-            "type": "boolean"
-          },
-          "total_difference": {
-            "title": "Total Difference",
-            "type": "string"
-          }
-        },
-        "required": [
-          "invoice_id",
-          "entry_key",
-          "invoice_tax",
-          "booked_tax",
-          "difference",
-          "total_difference",
-          "is_mismatch"
-        ],
-        "title": "TaxView",
-        "type": "object"
-      },
-      "TransactionView": {
-        "properties": {
-          "amount": {
-            "title": "Amount",
-            "type": "string"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "date": {
-            "format": "date",
-            "title": "Date",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "direction": {
-            "title": "Direction",
-            "type": "string"
-          },
-          "invoice_reference": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Invoice Reference"
-          },
-          "matches": {
-            "items": {
-              "$ref": "#/components/schemas/MatchView"
-            },
-            "title": "Matches",
-            "type": "array"
-          },
-          "mode": {
-            "title": "Mode",
-            "type": "string"
-          },
-          "source_file": {
-            "title": "Source File",
-            "type": "string"
-          },
-          "source_page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Page"
-          },
-          "transaction_id": {
-            "title": "Transaction Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "transaction_id",
-          "date",
-          "mode",
-          "description",
-          "direction",
-          "amount",
-          "source_file",
-          "matches"
-        ],
-        "title": "TransactionView",
-        "type": "object"
-      }
-    }
-  },
+  "openapi": "3.1.0",
   "info": {
-    "description": "Financial audit and reconciliation. Money values are decimal strings. Reviewer identity is a recorded name, not a login.",
     "title": "LedgerLens AI API",
+    "description": "Financial audit and reconciliation. Money values are decimal strings. Reviewer identity is a recorded name, not a login.",
     "version": "1.0.0"
   },
-  "openapi": "3.1.0",
   "paths": {
-    "/api/v1/reports/{artifact_id}/download": {
+    "/health": {
       "get": {
-        "operationId": "download_report_api_v1_reports__artifact_id__download_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "artifact_id",
-            "required": true,
-            "schema": {
-              "title": "Artifact Id",
-              "type": "integer"
-            }
-          }
+        "tags": [
+          "health"
         ],
+        "summary": "Health",
+        "operationId": "health_health_get",
         "responses": {
           "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Health"
                 }
               }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
+            }
           }
-        },
-        "summary": "Download Report",
+        }
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
         "tags": [
-          "reports"
-        ]
+          "settings"
+        ],
+        "summary": "Read Settings",
+        "operationId": "read_settings_api_v1_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsView"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/runs": {
       "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "List Runs",
         "operationId": "list_runs_api_v1_runs_get",
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "items": {
                     "$ref": "#/components/schemas/RunView"
                   },
-                  "title": "Response List Runs Api V1 Runs Get",
-                  "type": "array"
+                  "type": "array",
+                  "title": "Response List Runs Api V1 Runs Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           }
-        },
-        "summary": "List Runs",
-        "tags": [
-          "runs"
-        ]
+        }
       },
       "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Create Run",
         "description": "Validate the two PDFs, create the run, and execute the workflow in the background.",
         "operationId": "create_run_api_v1_runs_post",
         "requestBody": {
@@ -1017,76 +91,76 @@
         },
         "responses": {
           "202": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunCreated"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Not Found"
+            }
           },
           "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Conflict"
+            }
           },
           "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "description": "Unprocessable Entity"
+            }
           }
-        },
-        "summary": "Create Run",
-        "tags": [
-          "runs"
-        ]
+        }
       }
     },
     "/api/v1/runs/{run_id}": {
       "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run",
         "operationId": "get_run_api_v1_runs__run_id__get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunSummary"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1118,37 +192,100 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Get Run",
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/resume": {
+      "post": {
         "tags": [
           "runs"
-        ]
+        ],
+        "summary": "Resume Run",
+        "description": "Continue a run that waits for review. Decisions must be recorded first.",
+        "operationId": "resume_run_api_v1_runs__run_id__resume_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
       }
     },
     "/api/v1/runs/{run_id}/documents": {
       "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Documents",
         "operationId": "documents_api_v1_runs__run_id__documents_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DocumentsResponse"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1180,30 +317,162 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Documents",
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/transactions": {
+      "get": {
         "tags": [
           "data"
-        ]
+        ],
+        "summary": "Transactions",
+        "operationId": "transactions_api_v1_runs__run_id__transactions_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionView"
+                  },
+                  "title": "Response Transactions Api V1 Runs  Run Id  Transactions Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/tax-differences": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Tax Differences",
+        "operationId": "tax_differences_api_v1_runs__run_id__tax_differences_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxView"
+                  },
+                  "title": "Response Tax Differences Api V1 Runs  Run Id  Tax Differences Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
       }
     },
     "/api/v1/runs/{run_id}/findings": {
       "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Findings",
         "description": "Audit findings (exceptions) with evidence, narrative and any human decisions.",
         "operationId": "findings_api_v1_runs__run_id__findings_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           },
           {
-            "in": "query",
             "name": "severity",
+            "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1218,8 +487,8 @@
             }
           },
           {
-            "in": "query",
             "name": "exception_type",
+            "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1234,8 +503,8 @@
             }
           },
           {
-            "in": "query",
             "name": "status",
+            "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
@@ -1252,18 +521,18 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/FindingView"
                   },
-                  "title": "Response Findings Api V1 Runs  Run Id  Findings Get",
-                  "type": "array"
+                  "title": "Response Findings Api V1 Runs  Run Id  Findings Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1295,41 +564,41 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Findings",
-        "tags": [
-          "data"
-        ]
+        }
       }
     },
-    "/api/v1/runs/{run_id}/reports": {
+    "/api/v1/runs/{run_id}/review-items": {
       "get": {
-        "operationId": "list_reports_api_v1_runs__run_id__reports_get",
+        "tags": [
+          "review"
+        ],
+        "summary": "Review Items",
+        "operationId": "review_items_api_v1_runs__run_id__review_items_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ReportView"
+                    "$ref": "#/components/schemas/ReviewItemView"
                   },
-                  "title": "Response List Reports Api V1 Runs  Run Id  Reports Get",
-                  "type": "array"
+                  "title": "Response Review Items Api V1 Runs  Run Id  Review Items Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1361,179 +630,42 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "List Reports",
-        "tags": [
-          "reports"
-        ]
-      },
-      "post": {
-        "operationId": "create_reports_api_v1_runs__run_id__reports_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReportIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ReportView"
-                  },
-                  "title": "Response Create Reports Api V1 Runs  Run Id  Reports Post",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          }
-        },
-        "summary": "Create Reports",
-        "tags": [
-          "reports"
-        ]
-      }
-    },
-    "/api/v1/runs/{run_id}/resume": {
-      "post": {
-        "description": "Continue a run that waits for review. Decisions must be recorded first.",
-        "operationId": "resume_run_api_v1_runs__run_id__resume_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "title": "Run Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          }
-        },
-        "summary": "Resume Run",
-        "tags": [
-          "runs"
-        ]
+        }
       }
     },
     "/api/v1/runs/{run_id}/review-decisions": {
       "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "Review Decisions",
         "description": "The append-only decision history.",
         "operationId": "review_decisions_api_v1_runs__run_id__review_decisions_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/DecisionView"
                   },
-                  "title": "Response Review Decisions Api V1 Runs  Run Id  Review Decisions Get",
-                  "type": "array"
+                  "title": "Response Review Decisions Api V1 Runs  Run Id  Review Decisions Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1565,46 +697,46 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Review Decisions",
-        "tags": [
-          "review"
-        ]
+        }
       },
       "post": {
+        "tags": [
+          "review"
+        ],
+        "summary": "Submit Review Decision",
         "description": "Record a human decision. It changes workflow state only; it never moves money.",
         "operationId": "submit_review_decision_api_v1_runs__run_id__review_decisions_post",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DecisionIn"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DecisionOut"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1636,41 +768,41 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Submit Review Decision",
-        "tags": [
-          "review"
-        ]
+        }
       }
     },
-    "/api/v1/runs/{run_id}/review-items": {
+    "/api/v1/runs/{run_id}/reports": {
       "get": {
-        "operationId": "review_items_api_v1_runs__run_id__review_items_get",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List Reports",
+        "operationId": "list_reports_api_v1_runs__run_id__reports_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ReviewItemView"
+                    "$ref": "#/components/schemas/ReportView"
                   },
-                  "title": "Response Review Items Api V1 Runs  Run Id  Review Items Get",
-                  "type": "array"
+                  "title": "Response List Reports Api V1 Runs  Run Id  Reports Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1702,41 +834,109 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Review Items",
+        }
+      },
+      "post": {
         "tags": [
-          "review"
-        ]
-      }
-    },
-    "/api/v1/runs/{run_id}/tax-differences": {
-      "get": {
-        "operationId": "tax_differences_api_v1_runs__run_id__tax_differences_get",
+          "reports"
+        ],
+        "summary": "Create Reports",
+        "operationId": "create_reports_api_v1_runs__run_id__reports_post",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportView"
+                  },
+                  "title": "Response Create Reports Api V1 Runs  Run Id  Reports Post"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{artifact_id}/download": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download Report",
+        "operationId": "download_report_api_v1_reports__artifact_id__download_get",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Artifact Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TaxView"
-                  },
-                  "title": "Response Tax Differences Api V1 Runs  Run Id  Tax Differences Get",
-                  "type": "array"
-                }
+                "schema": {}
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1768,41 +968,41 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Tax Differences",
-        "tags": [
-          "data"
-        ]
+        }
       }
     },
-    "/api/v1/runs/{run_id}/transactions": {
+    "/api/v1/runs/{run_id}/actions": {
       "get": {
-        "operationId": "transactions_api_v1_runs__run_id__transactions_get",
+        "tags": [
+          "actions"
+        ],
+        "summary": "List Actions",
+        "operationId": "list_actions_api_v1_runs__run_id__actions_get",
         "parameters": [
           {
-            "in": "path",
             "name": "run_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "title": "Run Id",
-              "type": "string"
+              "type": "string",
+              "title": "Run Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/TransactionView"
+                    "$ref": "#/components/schemas/ActionView"
                   },
-                  "title": "Response Transactions Api V1 Runs  Run Id  Transactions Get",
-                  "type": "array"
+                  "title": "Response List Actions Api V1 Runs  Run Id  Actions Get"
                 }
               }
-            },
-            "description": "Successful Response"
+            }
           },
           "404": {
             "content": {
@@ -1834,53 +1034,1660 @@
             },
             "description": "Unprocessable Entity"
           }
-        },
-        "summary": "Transactions",
-        "tags": [
-          "data"
-        ]
+        }
       }
     },
-    "/api/v1/settings": {
-      "get": {
-        "operationId": "read_settings_api_v1_settings_get",
+    "/api/v1/findings/{exception_id}/actions": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Create Action",
+        "operationId": "create_action_api_v1_findings__exception_id__actions_post",
+        "parameters": [
+          {
+            "name": "exception_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Exception Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionIn"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
+          "201": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsView"
+                  "$ref": "#/components/schemas/ActionView"
                 }
               }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Read Settings",
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/health": {
-      "get": {
-        "operationId": "health_health_get",
-        "responses": {
-          "200": {
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Health"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/{action_id}": {
+      "patch": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Update Action",
+        "operationId": "update_action_api_v1_actions__action_id__patch",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionPatch"
+              }
+            }
           }
         },
-        "summary": "Health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionView"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/metrics": {
+      "get": {
         "tags": [
-          "health"
-        ]
+          "metrics"
+        ],
+        "summary": "Get Metrics",
+        "description": "Every catalogue metric, computed from PostgreSQL now. `run_id` scopes it to one run.",
+        "operationId": "get_metrics_api_v1_metrics_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/metrics/prometheus": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Get Metrics Prometheus",
+        "description": "Prometheus text format. Disabled (404) unless METRICS_PROMETHEUS_ENABLED=true.",
+        "operationId": "get_metrics_prometheus_api_v1_metrics_prometheus_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionIn": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "recorded_by": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Recorded By",
+            "description": "Recorded name; no login"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "owner_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Role"
+          },
+          "required_evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Evidence"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "description",
+          "recorded_by"
+        ],
+        "title": "ActionIn",
+        "description": "A follow-up action on a finding. Blank owner, role, evidence or date means not recorded."
+      },
+      "ActionPatch": {
+        "properties": {
+          "recorded_by": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Recorded By"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NOT_STARTED",
+                  "IN_PROGRESS",
+                  "WAITING_FOR_EVIDENCE",
+                  "AWAITING_APPROVAL",
+                  "BLOCKED",
+                  "COMPLETED",
+                  "CANCELLED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "owner_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Role"
+          },
+          "required_evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Evidence"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "recorded_by"
+        ],
+        "title": "ActionPatch",
+        "description": "Only the fields sent change. Status here never changes the finding's own status."
+      },
+      "ActionView": {
+        "properties": {
+          "action_id": {
+            "type": "integer",
+            "title": "Action Id"
+          },
+          "exception_id": {
+            "type": "integer",
+            "title": "Exception Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "owner_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Role"
+          },
+          "required_evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Evidence"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "exception_id",
+          "description",
+          "owner",
+          "owner_role",
+          "required_evidence",
+          "status",
+          "due_date",
+          "created_by",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "ActionView"
+      },
+      "AlertView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
+            "title": "Severity"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "FIRING",
+              "UNKNOWN"
+            ],
+            "title": "State"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "threshold": {
+            "type": "string",
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "metric_id",
+          "severity",
+          "state",
+          "message",
+          "threshold"
+        ],
+        "title": "AlertView"
+      },
+      "Body_create_run_api_v1_runs_post": {
+        "properties": {
+          "statement": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Statement",
+            "description": "Bank statement PDF"
+          },
+          "invoices": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Invoices",
+            "description": "Vendor invoices PDF"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "force_new": {
+            "type": "boolean",
+            "title": "Force New",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement",
+          "invoices",
+          "period_start",
+          "period_end"
+        ],
+        "title": "Body_create_run_api_v1_runs_post"
+      },
+      "DecisionIn": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item",
+            "description": "EXCEPTION:<id>, MATCH_CANDIDATE:<id> or EXTRACTION_FAILURE"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REQUEST_MORE_EVIDENCE",
+              "CORRECT",
+              "ABORT"
+            ],
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Reviewer",
+            "description": "Recorded name; no login"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item",
+          "decision",
+          "reviewer"
+        ],
+        "title": "DecisionIn"
+      },
+      "DecisionOut": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "exception_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id"
+        ],
+        "title": "DecisionOut"
+      },
+      "DecisionView": {
+        "properties": {
+          "decision_id": {
+            "type": "integer",
+            "title": "Decision Id"
+          },
+          "item_type": {
+            "type": "string",
+            "title": "Item Type"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "exception_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "item_type",
+          "decision",
+          "reviewer",
+          "created_at"
+        ],
+        "title": "DecisionView"
+      },
+      "DocumentView": {
+        "properties": {
+          "document_id": {
+            "type": "integer",
+            "title": "Document Id"
+          },
+          "doc_type": {
+            "type": "string",
+            "title": "Doc Type"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "doc_type",
+          "file_name",
+          "sha256"
+        ],
+        "title": "DocumentView"
+      },
+      "DocumentsResponse": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentView"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "validation_issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueView"
+            },
+            "type": "array",
+            "title": "Validation Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "validation_issues"
+        ],
+        "title": "DocumentsResponse"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "FindingView": {
+        "properties": {
+          "exception_id": {
+            "type": "integer",
+            "title": "Exception Id"
+          },
+          "exception_type": {
+            "type": "string",
+            "title": "Exception Type"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "related_invoice": {
+            "type": "string",
+            "title": "Related Invoice"
+          },
+          "related_transaction": {
+            "type": "string",
+            "title": "Related Transaction"
+          },
+          "narrative": {
+            "type": "string",
+            "title": "Narrative"
+          },
+          "narrative_source": {
+            "type": "string",
+            "title": "Narrative Source"
+          },
+          "follow_up": {
+            "type": "string",
+            "title": "Follow Up"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceView"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "decisions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "evidence_complete": {
+            "type": "boolean",
+            "title": "Evidence Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exception_id",
+          "exception_type",
+          "severity",
+          "status",
+          "amount",
+          "related_invoice",
+          "related_transaction",
+          "narrative",
+          "narrative_source",
+          "follow_up",
+          "sources",
+          "decisions",
+          "evidence_complete"
+        ],
+        "title": "FindingView"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "Health"
+      },
+      "IssueView": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "record_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Ref"
+          },
+          "source_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "IssueView"
+      },
+      "MatchView": {
+        "properties": {
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "match_type": {
+            "type": "string",
+            "title": "Match Type"
+          },
+          "matched_amount": {
+            "type": "string",
+            "title": "Matched Amount"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_type",
+          "matched_amount",
+          "confidence",
+          "review_status",
+          "rationale"
+        ],
+        "title": "MatchView"
+      },
+      "MetricView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NOT_AVAILABLE",
+              "PROPOSED"
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "numerator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numerator"
+          },
+          "denominator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator"
+          },
+          "breakdown": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Breakdown"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "kind",
+          "unit",
+          "status",
+          "value",
+          "numerator",
+          "denominator",
+          "breakdown",
+          "note",
+          "formula",
+          "source"
+        ],
+        "title": "MetricView"
+      },
+      "MetricsResponse": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricView"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertView"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "scope",
+          "metrics",
+          "alerts"
+        ],
+        "title": "MetricsResponse"
+      },
+      "ReportIn": {
+        "properties": {
+          "formats": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf",
+                "xlsx"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Formats"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReportIn"
+      },
+      "ReportView": {
+        "properties": {
+          "artifact_id": {
+            "type": "integer",
+            "title": "Artifact Id"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "download_url": {
+            "type": "string",
+            "title": "Download Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "format",
+          "sha256",
+          "created_at",
+          "download_url"
+        ],
+        "title": "ReportView"
+      },
+      "ReviewItemView": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "type",
+          "status"
+        ],
+        "title": "ReviewItemView"
+      },
+      "RunCounts": {
+        "properties": {
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "unmatched": {
+            "type": "integer",
+            "title": "Unmatched"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          },
+          "open_findings": {
+            "type": "integer",
+            "title": "Open Findings"
+          },
+          "findings_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Findings By Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transactions",
+          "matched",
+          "unmatched",
+          "findings",
+          "open_findings",
+          "findings_by_type"
+        ],
+        "title": "RunCounts"
+      },
+      "RunCreated": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reused": {
+            "type": "boolean",
+            "title": "Reused",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "RunCreated"
+      },
+      "RunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RunCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "period_start",
+          "period_end",
+          "created_at",
+          "counts"
+        ],
+        "title": "RunSummary"
+      },
+      "RunView": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "period_start",
+          "period_end",
+          "created_at"
+        ],
+        "title": "RunView"
+      },
+      "SettingsView": {
+        "properties": {
+          "thresholds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Thresholds"
+          },
+          "llm_enabled": {
+            "type": "boolean",
+            "title": "Llm Enabled"
+          },
+          "euri_vision_enabled": {
+            "type": "boolean",
+            "title": "Euri Vision Enabled"
+          },
+          "reference_loaded": {
+            "type": "boolean",
+            "title": "Reference Loaded",
+            "description": "Vendor master and accounting entries are loaded (tax checks need them)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thresholds",
+          "llm_enabled",
+          "euri_vision_enabled",
+          "reference_loaded"
+        ],
+        "title": "SettingsView"
+      },
+      "SourceView": {
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_type",
+          "source_id",
+          "file"
+        ],
+        "title": "SourceView"
+      },
+      "TaxView": {
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "title": "Invoice Id"
+          },
+          "entry_key": {
+            "type": "string",
+            "title": "Entry Key"
+          },
+          "invoice_tax": {
+            "type": "string",
+            "title": "Invoice Tax"
+          },
+          "booked_tax": {
+            "type": "string",
+            "title": "Booked Tax"
+          },
+          "difference": {
+            "type": "string",
+            "title": "Difference"
+          },
+          "total_difference": {
+            "type": "string",
+            "title": "Total Difference"
+          },
+          "is_mismatch": {
+            "type": "boolean",
+            "title": "Is Mismatch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice_id",
+          "entry_key",
+          "invoice_tax",
+          "booked_tax",
+          "difference",
+          "total_difference",
+          "is_mismatch"
+        ],
+        "title": "TaxView"
+      },
+      "TransactionView": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "title": "Transaction Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "invoice_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Reference"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "source_file": {
+            "type": "string",
+            "title": "Source File"
+          },
+          "source_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Page"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchView"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "date",
+          "mode",
+          "description",
+          "direction",
+          "amount",
+          "source_file",
+          "matches"
+        ],
+        "title": "TransactionView"
       }
     }
   }

@@ -62,9 +62,10 @@ def match_transactions(
     """Run the cascade over every stored transaction and persist attempt `attempt_no`."""
     categorize_pending(session)
     invoices = [
-        to_invoice(i, vendor) for i, vendor in invoice_repo.list_invoices_with_vendor(session)
+        to_invoice(i, vendor)
+        for i, vendor in invoice_repo.list_invoices_with_vendor(session, run_id)
     ]
-    transactions = [to_transaction(t) for t in txn_repo.list_transactions(session)]
+    transactions = [to_transaction(t) for t in txn_repo.list_transactions(session, run_id)]
 
     decisions = run_cascade(transactions, invoices, params)
     unresolved = unresolved_set(decisions, min_confidence_auto)

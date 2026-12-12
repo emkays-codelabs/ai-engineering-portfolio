@@ -10,6 +10,8 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
+from app.llm.stats import STATS
+
 log = logging.getLogger("app.llm")
 
 
@@ -26,8 +28,9 @@ class LoggedLLMClient:
             outcome = getattr(exc, "code", type(exc).__name__)
             raise
         finally:
-            log.info("llm call=%s outcome=%s ms=%d", name, outcome,
-                     (time.perf_counter() - started) * 1000)  # fmt: skip
+            ms = int((time.perf_counter() - started) * 1000)
+            log.info("llm call=%s outcome=%s ms=%d", name, outcome, ms)
+            STATS.record(name, outcome, ms, getattr(self._inner, "last_usage", None))
 
     def extract_fields(self, page_text: str, page: int, wanted: Sequence[str]):
         return self._call("extract_fields", page_text, page, wanted)

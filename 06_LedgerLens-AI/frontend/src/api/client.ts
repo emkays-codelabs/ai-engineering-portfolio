@@ -1,5 +1,5 @@
 import type {
-  ApiDecision, ApiFinding, ApiReport, ApiReviewItem, ApiRun, ApiRunSummary, ApiSettings, ApiTax,
+  ApiAction, ApiDecision, ApiMetrics, ApiFinding, ApiReport, ApiReviewItem, ApiRun, ApiRunSummary, ApiSettings, ApiTax,
   ApiTransaction, DecisionKind, DecisionOut, DocumentsResponse, RunCreated,
 } from "./types";
 
@@ -33,6 +33,7 @@ const json = (body: unknown): RequestInit => ({
 // Every path below must exist in the backend OpenAPI document; tests/contract.test.ts enforces it.
 export const api = {
   settings: () => call<ApiSettings>("/settings"),
+  metrics: (runId?: string) => call<ApiMetrics>(runId ? `/metrics?run_id=${encodeURIComponent(runId)}` : "/metrics"),
   runs: () => call<ApiRun[]>("/runs"),
   run: (id: string) => call<ApiRunSummary>(`/runs/${id}`),
   startRun: (statement: File, invoices: File, start: string, end: string, forceNew: boolean) => {
@@ -51,9 +52,14 @@ export const api = {
   findings: (id: string) => call<ApiFinding[]>(`/runs/${id}/findings`),
   reviewItems: (id: string) => call<ApiReviewItem[]>(`/runs/${id}/review-items`),
   decisions: (id: string) => call<ApiDecision[]>(`/runs/${id}/review-decisions`),
-  decide: (id: string, item: string, decision: DecisionKind, reviewer: string, comment: string) =>
-    call<DecisionOut>(`/runs/${id}/review-decisions`, json({ item, decision, reviewer, comment: comment || null })),
+  decide: (id: string, item: string, decision: DecisionKind, reviewer: string, comment: string, payload?: Record<string, unknown>) =>
+    call<DecisionOut>(`/runs/${id}/review-decisions`, json({ item, decision, reviewer, comment: comment || null, ...(payload ? { payload } : {}) })),
   reports: (id: string) => call<ApiReport[]>(`/runs/${id}/reports`),
-  makeReports: (id: string) => call<ApiReport[]>(`/runs/${id}/reports`, json({ formats: ["csv", "pdf"] })),
+  makeReports: (id: string) => call<ApiReport[]>(`/runs/${id}/reports`, json({ formats: ["csv", "pdf", "xlsx"] })),
+  actions: (id: string) => call<ApiAction[]>(`/runs/${id}/actions`),
+  createAction: (exceptionId: number, body: { description: string; recorded_by: string; owner?: string; owner_role?: string; required_evidence?: string }) =>
+    call<ApiAction>(`/findings/${exceptionId}/actions`, json(body)),
+  updateAction: (actionId: number, body: { recorded_by: string; status?: string; comment?: string }) =>
+    call<ApiAction>(`/actions/${actionId}`, { ...json(body), method: "PATCH" }),
   downloadUrl: (path: string) => `${API_BASE}${path}`,
 };

@@ -17,6 +17,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.types import Command
 
 from app.database import session_scope
+from app.domain.errors import NotFound, RuleViolation
 from app.domain.idempotency import input_fingerprint, sha256_hex
 from app.extraction.upload import validate_upload
 from app.graph.builder import build_graph
@@ -138,17 +139,51 @@ def start_run(
     return execute_run(ctx, saver, prepared.run_id, files, period_start, period_end)
 
 
-def resume_run(ctx: GraphContext, saver: PostgresSaver, run_id: uuid.UUID) -> RunOutcome:
-    """Continue a run that is waiting for review, from its PostgreSQL checkpoint."""
+def resume_run(
+    ctx: GraphContext, saver: PostgresSaver, run_id: uuid.UUID, *, claimed: bool = False
+) -> RunOutcome:
+    """Continue a run that is waiting for review, from its PostgreSQL checkpoint.
+
+    The run is claimed with one atomic row update, so two callers (API processes, CLI) cannot
+    both resume it. A caller that already claimed it passes `claimed=True`.
+    """
     with session_scope(ctx.engine) as s:
         run = run_repo.get_run(s, run_id)
         if run is None:
-            raise LookupError(f"audit run {run_id} not found")
-        if run.status != "WAITING_FOR_REVIEW":
-            raise ValueError(f"run {run_id} is {run.status}; only a waiting run can be resumed")
+            raise NotFound(f"audit run {run_id} not found")
+        if not claimed:
+            if run.status != "WAITING_FOR_REVIEW":
+                raise RuleViolation(
+                    f"run {run_id} is {run.status}; only a waiting run can be resumed"
+                )
+            if not run_repo.claim_for_resume(s, run_id):
+                raise RuleViolation(f"run {run_id} is already being resumed")
     graph = build_graph(ctx, saver)
-    graph.invoke(Command(resume="decisions-recorded"), {"configurable": {"thread_id": str(run_id)}})
+    config = {"configurable": {"thread_id": str(run_id)}}
+    try:
+        graph.invoke(Command(resume="decisions-recorded"), config)
+    except Exception:
+        _recover_after_fault(ctx, graph, run_id, config)
+        raise
     return _outcome(ctx, graph, run_id)
+
+
+def _recover_after_fault(ctx: GraphContext, graph, run_id: uuid.UUID, config: dict) -> None:
+    """A fault outside the graph (database or checkpointer) while the run was claimed.
+
+    The checkpoint is durable, so a run still paused at its gate (or one whose state cannot be
+    read) goes back to WAITING_FOR_REVIEW and Resume can be pressed again. A run whose graph
+    already ended is FAILED. Nothing here touches financial data.
+    """
+    try:
+        paused = bool(graph.get_state(config).next)
+    except Exception:  # noqa: BLE001 - unreadable state: the checkpoint is still the safe bet
+        paused = True
+    with session_scope(ctx.engine) as s:
+        if paused:
+            run_repo.release_resume_claim(s, run_id)
+        elif (run := run_repo.get_run(s, run_id)) is not None and run.status == "RUNNING":
+            run_repo.set_status(s, run_id, "FAILED")
 
 
 def run_status(ctx: GraphContext, saver: PostgresSaver, run_id: uuid.UUID) -> RunOutcome:

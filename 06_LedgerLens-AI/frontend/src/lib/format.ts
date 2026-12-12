@@ -20,3 +20,8 @@ export function formatDate(iso: string): string {
 
 export const label = (s: string): string =>
   s.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+/** File size for the upload dialog (a byte count, not money). */
+export function formatBytes(n: number): string {
+  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}

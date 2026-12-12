@@ -9,10 +9,11 @@ import { SearchInput, SelectField } from "../../components/ui/Fields";
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { label } from "../../lib/format";
+import { ActionsPanel } from "./ActionsPanel";
 import type { AuditException } from "../../types";
 
 export function AuditFindings() {
-  const { exceptions } = useData();
+  const { exceptions, runId } = useData();
   const [q, setQ] = useState("");
   const [sev, setSev] = useState("ALL");
   const [st, setSt] = useState("ALL");
@@ -29,7 +30,7 @@ export function AuditFindings() {
   ];
   return (
     <>
-      <PageTitle title="Audit Findings" subtitle="Every finding lists its source records. Resolution needs a recorded human decision." />
+      <PageTitle title="Audit Findings" subtitle="Every finding lists its source records. Resolution needs a recorded human decision." guide={{ what: "The complete list of findings for the selected run, each with its severity, financial impact and evidence.", todo: "Search or filter, and press the Evidence button on a row to see the source file and page.", next: "Findings are closed only by a human decision in Human Review." }} />
       <Card>
         <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-[1fr_160px_220px]">
           <SearchInput value={q} onChange={setQ} placeholder="Search finding, subject or type" />
@@ -47,6 +48,7 @@ export function AuditFindings() {
             </li>
           ))}
         </ul>
+        {open && runId && <ActionsPanel runId={runId} findingId={Number(open.id)} />}
       </Modal>
     </>
   );

@@ -11,12 +11,15 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import text
 
 from app.api.deps import AppState, get_state
 from app.api.errors import ApiError
 from app.api.schemas import (
+    ActionIn,
+    ActionPatch,
+    ActionView,
     DecisionIn,
     DecisionOut,
     DecisionView,
@@ -24,6 +27,7 @@ from app.api.schemas import (
     ErrorResponse,
     FindingView,
     Health,
+    MetricsResponse,
     ReportIn,
     ReportView,
     ReviewItemView,
@@ -38,11 +42,16 @@ from app.database import session_scope
 from app.extraction.errors import ExtractionError
 from app.extraction.upload import check_readable_pdf, validate_upload
 from app.graph.checkpointing import open_checkpointer
+from app.metrics import alerts as metric_alerts
+from app.metrics import prometheus as metric_prometheus
+from app.metrics.collector import collect_metrics
 from app.reporting.data import build_report_data
+from app.repositories import actions as action_repo
 from app.repositories import exceptions as exception_repo
 from app.repositories import report_artifacts as artifact_repo
 from app.repositories import reviews as review_repo
 from app.repositories import runs as run_repo
+from app.services import actions as action_service
 from app.services import audit_run, queries
 from app.services.review import list_review_items, submit_decision
 from app.tools.audit_report import generate_audit_report
@@ -58,8 +67,14 @@ ERRORS = {
 }
 
 _SAFE = re.compile(r"[^A-Za-z0-9._ -]")
-_PDF_TYPES = {"application/pdf"}
-_MEDIA = {"CSV": "text/csv", "PDF": "application/pdf"}
+_DEVICE_NAMES = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+                 *(f"LPT{i}" for i in range(1, 10))}  # fmt: skip
+_PDF_TYPES = {"application/pdf", "application/x-pdf"}
+_MEDIA = {
+    "CSV": "text/csv",
+    "PDF": "application/pdf",
+    "XLSX": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
 
 
 def _run_uuid(value: str) -> uuid.UUID:
@@ -71,6 +86,8 @@ def _run_uuid(value: str) -> uuid.UUID:
 
 def _safe_name(name: str | None) -> str:
     base = _SAFE.sub("_", Path(name or "").name).strip(" .")
+    if base.split(".")[0].rstrip(" ").upper() in _DEVICE_NAMES:
+        raise ApiError(415, "FILE_INVALID", "that file name is reserved on Windows")
     return base or "upload.pdf"
 
 
@@ -134,6 +151,7 @@ def read_settings(state: State) -> SettingsView:
         },
         llm_enabled=s.llm_enabled,
         euri_vision_enabled=s.euri_vision_enabled,
+        reference_loaded=bool(state.ctx.vendor_master or state.ctx.accounting_entries),
     )
 
 
@@ -151,13 +169,17 @@ def _execute_in_background(
 def _resume_in_background(state: AppState, run_id: uuid.UUID) -> None:
     try:
         with open_checkpointer(state.dsn) as saver:
-            audit_run.resume_run(state.ctx, saver, run_id)
+            audit_run.resume_run(state.ctx, saver, run_id, claimed=True)
     except Exception as exc:  # noqa: BLE001
         log.error("resume of %s failed: %s", run_id, type(exc).__name__)
-        _fail(state, run_id)
-    finally:
-        with state.resuming_lock:
-            state.resuming.discard(run_id)
+        # The service already settled a fault inside the graph run. A fault before that (the
+        # checkpointer could not even be opened) leaves the claim in place: hand it back, because
+        # the durable checkpoint is untouched. A no-op unless the run is still RUNNING.
+        try:
+            with session_scope(state.ctx.engine) as s:
+                run_repo.release_resume_claim(s, run_id)
+        except Exception:  # noqa: BLE001
+            log.error("could not release the resume claim of %s", run_id)
 
 
 def _fail(state: AppState, run_id: uuid.UUID) -> None:
@@ -234,11 +256,10 @@ def resume_run(run_id: str, state: State, background: BackgroundTasks) -> dict:
             raise ApiError(404, "NOT_FOUND", "run not found")
         if run.status != "WAITING_FOR_REVIEW":
             raise ApiError(409, "RULE_VIOLATION", f"run is {run.status}, not waiting for review")
-        view = queries.run_view(run)
-    with state.resuming_lock:
-        if rid in state.resuming:
+        # The atomic claim is the lock, so it also holds across several API processes.
+        if not run_repo.claim_for_resume(s, rid):
             raise ApiError(409, "RULE_VIOLATION", "a resume of this run is already in progress")
-        state.resuming.add(rid)
+        view = queries.run_view(run_repo.get_run(s, rid))
     background.add_task(_resume_in_background, state, rid)
     return view
 
@@ -422,3 +443,91 @@ def download_report(artifact_id: int, state: State) -> FileResponse:
         raise ApiError(404, "NOT_FOUND", "report file is not available")
     return FileResponse(path, media_type=_MEDIA.get(fmt, "application/octet-stream"),
                         filename=path.name)  # fmt: skip
+
+
+def _action_view(a) -> dict:
+    return {"action_id": a.action_id, "exception_id": a.exception_id,
+            "description": a.action_description, "owner": a.owner, "owner_role": a.owner_role,
+            "required_evidence": a.required_evidence, "status": a.status,
+            "due_date": a.due_date.isoformat() if a.due_date else None,
+            "created_by": a.created_by, "updated_by": a.updated_by,
+            "updated_at": a.updated_at.isoformat(timespec="seconds")}  # fmt: skip
+
+
+@router.get(
+    "/runs/{run_id}/actions", response_model=list[ActionView], responses=ERRORS, tags=["actions"]
+)
+def list_actions(run_id: str, state: State) -> list[dict]:
+    rid = _require_run(state, run_id)
+    with session_scope(state.ctx.engine) as s:
+        ids = [e.exception_id for e in exception_repo.list_exceptions_for_run(s, rid)]
+        return [_action_view(a) for a in action_repo.list_actions_for_run(s, ids)]
+
+
+@router.post(
+    "/findings/{exception_id}/actions",
+    status_code=201,
+    response_model=ActionView,
+    responses=ERRORS,
+    tags=["actions"],
+)
+def create_action(exception_id: int, body: ActionIn, state: State) -> dict:
+    with session_scope(state.ctx.engine) as s:
+        action = action_service.create_action(
+            s, exception_id=exception_id, description=body.description, actor=body.recorded_by,
+            owner=body.owner, owner_role=body.owner_role,
+            required_evidence=body.required_evidence, due_date=body.due_date,
+        )  # fmt: skip
+        return _action_view(action)
+
+
+@router.patch("/actions/{action_id}", response_model=ActionView, responses=ERRORS, tags=["actions"])
+def update_action(action_id: int, body: ActionPatch, state: State) -> dict:
+    sent = body.model_dump(exclude_unset=True)
+    fields = {
+        ("action_description" if k == "description" else k): v
+        for k, v in sent.items()
+        if k in ("description", "owner", "owner_role", "required_evidence", "due_date")
+    }
+    with session_scope(state.ctx.engine) as s:
+        action = action_service.update_action(
+            s, action_id, actor=body.recorded_by, status=body.status, comment=body.comment, **fields
+        )
+        return _action_view(action)
+
+
+def _report_exposure(session, run_id: uuid.UUID):
+    data = build_report_data(session, run_id)
+    if data.exposure is None:
+        raise ValueError("no exposure for this run")
+    return data.exposure
+
+
+def _metrics_for(state: AppState, run_id: str | None):
+    rid = _run_uuid(run_id) if run_id else None
+    with session_scope(state.ctx.engine) as s:
+        if rid is not None and run_repo.get_run(s, rid) is None:
+            raise ApiError(404, "NOT_FOUND", "run not found")
+        return collect_metrics(s, rid, exposure_fn=_report_exposure)
+
+
+@router.get("/metrics", response_model=MetricsResponse, responses=ERRORS, tags=["metrics"])
+def get_metrics(state: State, run_id: str | None = None) -> dict:
+    """Every catalogue metric, computed from PostgreSQL now. `run_id` scopes it to one run."""
+    report = _metrics_for(state, run_id)
+    alerts = metric_alerts.evaluate(report, state.settings)
+    return {
+        "generated_at": report.generated_at.isoformat(),
+        "scope": report.scope,
+        "metrics": [m.__dict__ for m in report.metrics],
+        "alerts": [a.__dict__ for a in alerts],
+    }
+
+
+@router.get("/metrics/prometheus", response_class=PlainTextResponse, responses=ERRORS,
+            tags=["metrics"])  # fmt: skip
+def get_metrics_prometheus(state: State) -> str:
+    """Prometheus text format. Disabled (404) unless METRICS_PROMETHEUS_ENABLED=true."""
+    if not state.settings.metrics_prometheus_enabled:
+        raise ApiError(404, "NOT_FOUND", "the Prometheus endpoint is disabled")
+    return metric_prometheus.render(_metrics_for(state, None))

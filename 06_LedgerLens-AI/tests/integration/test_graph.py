@@ -17,6 +17,7 @@ from supplied_load import INVOICE_PDF, STATEMENT_PDF
 
 from app.agents.docuvision import DocType, extract_document
 from app.database import session_scope
+from app.domain.errors import RuleViolation
 from app.graph.builder import build_graph
 from app.graph.checkpointing import open_checkpointer
 from app.models import AuditException, ReportArtifact
@@ -247,7 +248,7 @@ def test_run_status_reports_the_waiting_run(fresh, engine, dsn):
     assert status.pending_items == out.pending_items
 
 
-def test_a_decision_at_the_wrong_gate_is_ignored_and_foreign_exceptions_refused(
+def test_a_decision_at_the_wrong_gate_is_refused_and_foreign_exceptions_refused(
     fresh, engine, dsn, tmp_path
 ):
     ctx = fresh()
@@ -255,9 +256,12 @@ def test_a_decision_at_the_wrong_gate_is_ignored_and_foreign_exceptions_refused(
     fixed = extract_document(statement_pdf(tmp_path / "ok.pdf"), DocType.BANK_STATEMENT)
     payload = {"statement": {"header": fixed.header.model_dump(mode="json"),
                              "transactions": [t.model_dump(mode="json") for t in fixed.transactions]}}  # fmt: skip
-    with session_scope(engine) as s:
-        submit_decision(s, run_id=out.run_id, item_type="EXTRACTION_FAILURE", decision="CORRECT",
-                        reviewer="Asha", payload=payload)  # fmt: skip
+    with (  # the service refuses a decision for the other gate
+        session_scope(engine) as s,
+        pytest.raises(RuleViolation, match="belongs to the extraction review"),
+    ):
+        submit_decision(s, run_id=out.run_id, item_type="EXTRACTION_FAILURE",
+                        decision="CORRECT", reviewer="Asha", payload=payload)  # fmt: skip
     still = go_resume(ctx, dsn, out.run_id)
     assert still.interrupted and still.status == "WAITING_FOR_REVIEW"  # the correction did nothing
     with session_scope(engine) as s:

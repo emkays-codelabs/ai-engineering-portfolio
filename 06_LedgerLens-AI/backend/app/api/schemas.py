@@ -180,7 +180,7 @@ class DecisionOut(_Out):
 class ReportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    formats: list[Literal["csv", "pdf"]] = Field(
+    formats: list[Literal["csv", "pdf", "xlsx"]] = Field(
         default_factory=lambda: ["csv", "pdf"], min_length=1
     )
 
@@ -197,3 +197,86 @@ class SettingsView(_Out):
     thresholds: dict[str, str]
     llm_enabled: bool
     euri_vision_enabled: bool
+    reference_loaded: bool = Field(
+        description="Vendor master and accounting entries are loaded (tax checks need them)"
+    )
+
+
+ActionStatus = Literal[
+    "NOT_STARTED", "IN_PROGRESS", "WAITING_FOR_EVIDENCE", "AWAITING_APPROVAL",
+    "BLOCKED", "COMPLETED", "CANCELLED", "NOT_APPLICABLE",
+]  # fmt: skip
+
+
+class ActionIn(BaseModel):
+    """A follow-up action on a finding. Blank owner, role, evidence or date means not recorded."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    description: str = Field(min_length=1, max_length=2000)
+    recorded_by: str = Field(min_length=1, max_length=120, description="Recorded name; no login")
+    owner: str | None = Field(default=None, max_length=120)
+    owner_role: str | None = Field(default=None, max_length=120)
+    required_evidence: str | None = Field(default=None, max_length=2000)
+    due_date: date | None = None
+
+
+class ActionPatch(BaseModel):
+    """Only the fields sent change. Status here never changes the finding's own status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recorded_by: str = Field(min_length=1, max_length=120)
+    status: ActionStatus | None = None
+    comment: str | None = Field(default=None, max_length=2000)
+    description: str | None = Field(default=None, max_length=2000)
+    owner: str | None = Field(default=None, max_length=120)
+    owner_role: str | None = Field(default=None, max_length=120)
+    required_evidence: str | None = Field(default=None, max_length=2000)
+    due_date: date | None = None
+
+
+class ActionView(_Out):
+    action_id: int
+    exception_id: int
+    description: str
+    owner: str | None
+    owner_role: str | None
+    required_evidence: str | None
+    status: str
+    due_date: str | None
+    created_by: str
+    updated_by: str
+    updated_at: str
+
+
+class MetricView(_Out):
+    id: str
+    name: str
+    category: str
+    kind: str  # DB | PROCESS | UNAVAILABLE | PROPOSED
+    unit: str  # count | ratio | seconds | hours | inr | text
+    status: Literal["AVAILABLE", "NOT_AVAILABLE", "PROPOSED"]
+    value: str | None  # decimal string; null when not available (never a silent zero)
+    numerator: str | None
+    denominator: str | None
+    breakdown: list[tuple[str, str]]
+    note: str
+    formula: str
+    source: str
+
+
+class AlertView(_Out):
+    id: str
+    metric_id: str
+    severity: Literal["LOW", "MEDIUM", "HIGH"]
+    state: Literal["OK", "FIRING", "UNKNOWN"]
+    message: str
+    threshold: str
+
+
+class MetricsResponse(_Out):
+    generated_at: str
+    scope: str  # "all runs" or a run id
+    metrics: list[MetricView]
+    alerts: list[AlertView]

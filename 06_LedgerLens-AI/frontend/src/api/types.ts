@@ -39,7 +39,22 @@ export interface ApiFinding {
 }
 export interface ApiReviewItem { item: string; type: string; status: string; severity: string | null; amount: Money | null }
 export interface ApiDecision { decision_id: number; item_type: string; decision: string; reviewer: string; comment: string | null; exception_id: number | null; created_at: string }
-export type DecisionKind = "APPROVE" | "REJECT" | "REQUEST_MORE_EVIDENCE";
+export type DecisionKind = "APPROVE" | "REJECT" | "REQUEST_MORE_EVIDENCE" | "CORRECT" | "ABORT";
 export interface DecisionOut { decision_id: number; exception_status: string | null }
+export type ActionStatus = "NOT_STARTED" | "IN_PROGRESS" | "WAITING_FOR_EVIDENCE" | "AWAITING_APPROVAL" | "BLOCKED" | "COMPLETED" | "CANCELLED" | "NOT_APPLICABLE";
+export interface ApiAction {
+  action_id: number; exception_id: number; description: string; owner: string | null; owner_role: string | null;
+  required_evidence: string | null; status: ActionStatus; due_date: string | null; created_by: string; updated_by: string; updated_at: string;
+}
 export interface ApiReport { artifact_id: number; format: string; sha256: string; created_at: string; download_url: string }
-export interface ApiSettings { thresholds: Record<string, string>; llm_enabled: boolean; euri_vision_enabled: boolean }
+export interface ApiSettings { thresholds: Record<string, string>; llm_enabled: boolean; euri_vision_enabled: boolean; reference_loaded: boolean }
+
+export type MetricStatus = "AVAILABLE" | "NOT_AVAILABLE" | "PROPOSED";
+export type MetricUnit = "count" | "ratio" | "seconds" | "hours" | "inr" | "text";
+export interface ApiMetric {
+  id: string; name: string; category: string; kind: "DB" | "PROCESS" | "UNAVAILABLE" | "PROPOSED"; unit: MetricUnit;
+  status: MetricStatus; value: string | null; numerator: string | null; denominator: string | null;
+  breakdown: [string, string][]; note: string; formula: string; source: string;
+}
+export interface ApiAlert { id: string; metric_id: string; severity: "LOW" | "MEDIUM" | "HIGH"; state: "OK" | "FIRING" | "UNKNOWN"; message: string; threshold: string }
+export interface ApiMetrics { generated_at: string; scope: string; metrics: ApiMetric[]; alerts: ApiAlert[] }

@@ -1,4 +1,4 @@
-"""`generate_audit_report`: write the CSV and PDF reports and register them (LLD section 12).
+"""`generate_audit_report`: write the CSV, PDF and XLSX reports and register them (LLD section 12).
 
 Read-only for findings: report generation never changes an exception's status.
 """
@@ -17,9 +17,10 @@ from app.models import ReportArtifact
 from app.reporting.csv_report import write_csv
 from app.reporting.data import build_report_data
 from app.reporting.pdf_report import write_pdf
+from app.reporting.xlsx_report import write_xlsx
 from app.repositories import report_artifacts as artifact_repo
 
-_WRITERS = {"csv": write_csv, "pdf": write_pdf}
+_WRITERS = {"csv": write_csv, "pdf": write_pdf, "xlsx": write_xlsx}
 
 
 def generate_audit_report(

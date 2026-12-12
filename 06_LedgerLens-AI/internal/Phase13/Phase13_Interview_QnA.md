@@ -16,4 +16,8 @@ Four advisories on orjson 3.13.0, a transitive dependency with no fixed release;
 `docker compose up -d --build`, then open 127.0.0.1:8080. Migrations run in a one-shot service before the API.
 
 **Q6. What are the honest limits?**
-EURI is unverified (needs a key); the engine is global per database; per-run reads match on file name; there is no login by design. All are in one table in the tracker.
+EURI is unverified (needs a key); there is no login by design; the startup sweep assumes one API process; the vector logo and the seed-default decision (D-09) wait for the owner. All are in one table in the tracker. The engine and the reads used to be global or matched by file name; the closing round scoped both to the run by document id.
+
+
+**Q7. How does the resume stay safe with more than one API process?**
+The run row is the lock. `UPDATE audit_runs SET status='RUNNING' WHERE run_id=? AND status='WAITING_FOR_REVIEW'` changes one row for exactly one caller; everyone else gets zero rows and a 409. If the background resume then fails outside the graph, the code asks the checkpointer whether the run is still paused: if yes the claim is handed back (status returns to WAITING_FOR_REVIEW), if not the run is FAILED.

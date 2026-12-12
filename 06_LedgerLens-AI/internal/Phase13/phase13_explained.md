@@ -9,3 +9,8 @@
 4. **One command to run the demo.** `docker compose up -d --build` starts the database, applies the database setup, and starts the API and the web app. We ran the full demo through those containers.
 
 **What is not closed, said plainly.** The AI provider (EURI) has not been tested because that needs your key. The vector logo was not supplied. The matching engine looks across all stored records, so uploading a second, different data set next to the first could mix findings. Everything not closed is in one table in `TASK_TRACKER.md`.
+
+
+## What changed in the closing round
+
+The open items from the first Phase 13 report were closed: the engine and the pages now look only at the records of the run you are viewing; two people pressing Resume at once cannot both win; a temporary database fault no longer kills a run that is only waiting for you; a crash no longer leaves a run showing Running forever; and an extraction failure can now be corrected or aborted in the web app instead of the command line.

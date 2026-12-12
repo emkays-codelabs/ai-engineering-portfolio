@@ -37,6 +37,7 @@ EXPECTED_TABLES = {
     "bank_statements", "bank_transactions", "accounting_entries", "reconciliation_runs",
     "reconciliation_matches", "audit_exceptions", "exception_sources", "exception_history",
     "review_decisions", "validation_issues", "report_artifacts", "workflow_events",
+    "finding_actions", "finding_action_events",
 }  # fmt: skip
 
 
@@ -452,3 +453,44 @@ def test_checkpoint_lifecycle_is_separate_from_business_tables(test_dsn, engine)
     assert {"checkpoints", "checkpoint_blobs", "checkpoint_writes"} <= tables
     assert tables.isdisjoint(EXPECTED_TABLES)
     assert "checkpoints" not in inspect(engine).get_table_names()  # not in public
+
+
+def _migration_0003():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "alembic" / "versions"
+    spec = importlib.util.spec_from_file_location("m0003", next(path.glob("0003_*.py")))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_backfill_links_old_rows_to_their_unique_document_only(session):
+    """Migration 0003 links by file name only when exactly one document carries the name."""
+    mig = _migration_0003()
+    session.execute(text("UPDATE bank_transactions SET source_document_id = NULL"))
+    session.execute(text("UPDATE invoices SET source_document_id = NULL"))
+    stmt = documents.register_document(
+        session, sha256="a" * 64, doc_type="BANK_STATEMENT",
+        file_name="02_Synthetic_Bank_Statement.pdf", page_count=1,
+    )  # fmt: skip
+    for n, sha in enumerate(("b" * 64, "c" * 64)):  # the same invoice file name twice: ambiguous
+        documents.register_document(
+            session, sha256=sha, doc_type="VENDOR_INVOICES",
+            file_name="03_Synthetic_Vendor_Invoices.pdf", page_count=n + 1,
+        )  # fmt: skip
+    session.flush()
+    for sql in (
+        mig._LINK.format(table="bank_transactions", doc_type="BANK_STATEMENT"),
+        mig._LINK.format(table="invoices", doc_type="VENDOR_INVOICES"),
+    ):
+        session.execute(text(sql))
+    linked = session.execute(
+        text("SELECT DISTINCT source_document_id FROM bank_transactions")
+    ).scalars().all()  # fmt: skip
+    assert linked == [stmt.source_document_id]
+    unlinked = session.execute(
+        text("SELECT count(*) FROM invoices WHERE source_document_id IS NOT NULL")
+    ).scalar_one()
+    assert unlinked == 0

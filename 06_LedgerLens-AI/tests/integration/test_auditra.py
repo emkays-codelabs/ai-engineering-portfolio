@@ -43,6 +43,8 @@ def run_id(bare_session, loaded):
     ).run_id
     reconcile(bare_session, rid)
     analyze(bare_session, rid, *PERIOD)
+    # decisions are accepted only while the run waits at the review gate
+    run_repo.set_status(bare_session, rid, "WAITING_FOR_REVIEW")
     return rid
 
 
@@ -168,7 +170,7 @@ def test_report_shows_decisions_and_does_not_change_status(bare_session, run_id,
     text = next((tmp_path / str(run_id)).glob("audit_report_*.csv")).read_text(encoding="utf-8")
     assert "APPROVE by Asha: ok" in text
     with pytest.raises(ValueError):
-        generate_audit_report(bare_session, run_id, formats=("xlsx",), out_dir=tmp_path)
+        generate_audit_report(bare_session, run_id, formats=("docx",), out_dir=tmp_path)
 
 
 def test_taxora_finding_is_in_the_report(bare_session, run_id, tmp_path):
