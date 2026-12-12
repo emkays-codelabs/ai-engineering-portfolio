@@ -106,7 +106,8 @@ A copy of this project (without `.git/`, `.venv/`, caches and `settings.local.js
 | `pyproject.toml`, `uv.lock`, `.python-version`, `backend/app/__init__.py`, `backend/app/cli.py` | exists (project initialised; `cli.py` is a placeholder) |
 | `backend/app/extraction/`, `agents/docuvision.py`, `tools/bank_statement.py`, `tools/invoice_extraction.py`, `services/ingestion.py`, `tests/fixtures/pdf_factory.py` | exist and are tested (Phase 03) |
 | `backend/app/tools/{database_loader,transaction_matching,record_mapping}.py`, `agents/reconex.py`, `tests/integration/test_reconciliation.py` | exist and are tested (Phase 04) |
-| `internal/` (explain_codebase, design_evolution, Infra_design_evolution, QnA: four files per phase, written after each phase; Phases 00-04 exist) | exists |
+| `backend/app/domain/anomalies.py`, `agents/{sentrix,taxora}.py`, `tools/{duplicate_detection,suspicious_transaction,tax_calculation}.py` | exist and are tested (Phases 05-06) |
+| `internal/Phase0` ... `internal/PhaseN` (one folder per phase, four .md files each: explainer, system-design evolution, infra evolution, interview Q&A; Phases 00-06 exist) | exists |
 | `backend/app/domain/` (money, similarity, normalization, categorization, matching, duplicates, overpayment, tax, validators), `backend/app/schemas/` (enums, common, records, findings, llm), `tests/fixtures/supplied_data.py` | exist and are tested (Phase 02) |
 | `alembic.ini`, `alembic/`, `backend/app/` (`database.py`, `models.py`, `domain/idempotency.py`, `repositories/`, `graph/checkpointing.py`, `services/db_admin.py`), `tests/` | exist and are tested (Phase 01) |
 | `data/`, `reports/`, other `backend/app/` sub-packages | skeletons (docstring-only modules, `.gitkeep`); no extraction, repository-driven reconciliation or agent logic yet |

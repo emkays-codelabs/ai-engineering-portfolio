@@ -320,7 +320,7 @@ Not in scope: RAG, vector search, embeddings, SQLite, extra agents, payment exec
 
 ## 11. Quick start
 
-**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 05 on.
+**What works today:** the PostgreSQL container, `uv sync`, settings and logging, `uv run ledgerlens db upgrade` (Alembic migrations plus the checkpoint tables), `uv run ledgerlens db seed` (the supplied seed, idempotent), the repositories, the typed schemas and the pure domain rules (matching cascade, duplicates, overpayment, tax, validators; Phase 02), PDF extraction with validation and bounded repair (Phase 03), loading and reconciling records in PostgreSQL with a bounded retry (Phase 04), exception detection (overpayment, duplicates, partial, unpaid, unmatched, tax mismatch; Phases 05-06), and the tests. **Planned (not implemented):** `run`, `status`, `review`, `resume` and `report`, and everything from Phase 07 on.
 
 Windows PowerShell, from the repository root:
 

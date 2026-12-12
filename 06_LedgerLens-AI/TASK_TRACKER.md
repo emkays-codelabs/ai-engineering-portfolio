@@ -198,21 +198,38 @@ Full-stack product: FastAPI (Phase 11), React + Vite + TypeScript frontend (Phas
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P05-01 | `detect_duplicate_payments` | Not started | T-10 |
-| P05-02 | Overpayment exceptions for INV-101 and INV-102 | Not started | T-11, T-12 |
-| P05-03 | `flag_suspicious_transaction`; unmatched-debit and unpaid-invoice exceptions | Not started | |
-| P05-04 | Exception fingerprints and `exception_sources` | Not started | |
-| P05-05 | Investigation evidence and classification; no fraud label from a duplicate alone | Not started | |
-| P05-06 | SENTRIX tests | Not started | |
+| P05-01 | `detect_duplicate_payments` | Done | `tools/duplicate_detection.py` `detect_duplicate_payments`; INV-102 HIGH (same day, score 1.00), INV-101 MEDIUM (16 days, 0.80); wording 'candidate, not a finding of fraud'. T-10 |
+| P05-02 | Overpayment exceptions for INV-101 and INV-102 | Done | `domain/anomalies.py` overpayment findings: INV-101 118,000 and INV-102 23,600, HIGH, sources = paying transactions + invoice. T-11, T-12 |
+| P05-03 | `flag_suspicious_transaction`; unmatched-debit and unpaid-invoice exceptions | Done | `tools/suspicious_transaction.py`; unmatched debit TXN-008 (flags MISSING_REFERENCE, VENDOR_WITHOUT_INVOICES, AMOUNT_EQUALS_UNRELATED_INVOICE), UNPAID INV-107 29,500, PARTIAL INV-103 outstanding 59,000 |
+| P05-04 | Exception fingerprints and `exception_sources` | Done | `agents/sentrix.py` `persist_findings`: fingerprint `sha256(type | subject or source ids | period)`, `exception_sources` roles ORIGINAL/SURPLUS; reruns and new runs leave 7 rows |
+| P05-05 | Investigation evidence and classification; no fraud label from a duplicate alone | Done | evidence dicts carry ids and decimal strings; flags are reasons to look; no fraud type exists; standalone SUSPICIOUS only when nothing else covers the transaction |
+| P05-06 | SENTRIX tests | Done | `tests/unit/test_anomalies.py` (17), `tests/integration/test_sentrix.py` (7); mutations (flag rule, unstable fingerprint) -> red, restored |
 
 ## Phase 06 — TAXORA
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P06-01 | `calculate_tax_difference` | Not started | |
-| P06-02 | CGST and SGST and total checks | Not started | |
-| P06-03 | Tax-mismatch exception with sources | Not started | |
-| P06-04 | TAXORA tests: INV-106 = 1,000.00, other six tie | Not started | T-16 |
+| P06-01 | `calculate_tax_difference` | Done | `tools/tax_calculation.py` `calculate_tax_difference`, `calculate_all`; signed Decimal difference |
+| P06-02 | CGST and SGST and total checks | Done | `check_tax_components`: taxable + CGST + SGST = total (ERROR); unequal CGST/SGST (WARNING) |
+| P06-03 | Tax-mismatch exception with sources | Done | `agents/taxora.py` `analyze`: TAX_MISMATCH MEDIUM, sources INVOICE + ACCOUNTING_ENTRY key, through the shared fingerprint upsert |
+| P06-04 | TAXORA tests: INV-106 = 1,000.00, other six tie | Done | `tests/unit/test_taxora.py` (5), integration test: INV-106 = 1,000.00, six tie; eighth exception present; tolerance mutation -> red, restored. T-16 |
+
+**Phase 05 review (12 Dec 2026, `code-reviewer` agent, ran probes):** 9 findings, re-checked. Fixed: OVERPAYMENT, PARTIAL_PAYMENT, UNPAID and AMBIGUOUS fingerprints used every source id, so a third payment or a changed candidate set opened a second row for the same logical finding (now `subject_ids`: the invoice or transaction); a later run did not refresh severity, amount or explanation of an OPEN finding (now refreshed; closed findings stay frozen); UNPAID now names pending candidates in its evidence; a transaction waiting as a pending candidate is covered, so no standalone SUSPICIOUS; AMOUNT_MISMATCH versus AMBIGUOUS no longer depends on a rationale substring (shared constant); `analyze` takes the reconcile tolerance. Found by my own tests: the `AMOUNT_EQUALS_UNRELATED_INVOICE` flag fired on clean payments (now only with an unusable reference).
+
+**Phase 05 and 06 exit check (12 Dec 2026):** `uv run python -m pytest tests -q` -> 170 passed (141 + 29 new); ruff clean. On the supplied data SENTRIX raises exactly 7 exceptions and TAXORA the eighth (TAX_MISMATCH INV-106 1,000.00): LLD 14.2 reproduced; expected absences hold.
+
+**Phase 05 and 06 internal documents (12 Dec 2026):** four-file set per phase, now in `internal/PhaseN/` (one folder per phase, no subfolders).
+
+**Items not closed (Phases 05-06)**
+
+| Item | Description |
+|---|---|
+| Period scope | `analyze` reads every stored transaction and invoice; the period is only part of the fingerprint. Fine for the single-period MVP; filter by period before multi-period use |
+| Vanished findings | A finding that disappears from the latest attempt stays OPEN (no retirement); a human or a later phase closes it |
+| Fingerprint rule | LLD 6 says "sorted source ids"; implemented as the subject ids for findings whose evidence can grow (documented in LLD 6) |
+| Suspicious severity | MEDIUM with two or more flags, LOW with one: a project default, not in the LLD (documented) |
+| `raises` derivation | AMOUNT_MISMATCH versus AMBIGUOUS is derived from the stored match and the transaction, not stored |
+| Orphan accounting entries | An entry with no known invoice is ignored by TAXORA |
 
 ## Phase 07 — AUDITRA & Reporting
 

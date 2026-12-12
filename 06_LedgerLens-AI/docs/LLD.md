@@ -450,6 +450,8 @@ stateDiagram-v2
 ```
 **Suspicion flags** (`flag_suspicious_transaction`): `MISSING_REFERENCE`, `VENDOR_WITHOUT_INVOICES`, `AMOUNT_EQUALS_UNRELATED_INVOICE`, `REPEATED_PAYMENT`, `UNUSUAL_AMOUNT`, `UNKNOWN_VENDOR`.
 
+**Implementation notes (Phases 05-06).** The fingerprint uses `sha256(type | sorted subject ids | period)`. The subject is the source ids for duplicates, unmatched debits, unknown vendors, tax and suspicious findings, but only the invoice for OVERPAYMENT, PARTIAL_PAYMENT and UNPAID_INVOICE and only the transaction for AMBIGUOUS_MATCH_CANDIDATE, because their evidence can grow (a third payment, a wider candidate set) and must not open a second row. A later run refreshes severity, amount, explanation and evidence of an OPEN finding; RESOLVED or DISMISSED findings are frozen and only gain a RECURRENCE_FLAGGED history row. `AMOUNT_MISMATCH` is raised for a pending candidate whose reference names the invoice and whose payee agrees; any other pending candidate is `AMBIGUOUS_MATCH_CANDIDATE`. `UNPAID_INVOICE` stays open while only pending candidates exist and lists them in its evidence. `SUSPICIOUS_TRANSACTION` is severity MEDIUM with two or more flags, otherwise LOW, and only when no other exception or pending match covers the transaction. `AMOUNT_EQUALS_UNRELATED_INVOICE` applies only when the reference does not identify an invoice. TAXORA references the accounting entry by its record key.
+
 **Duplicate candidates are not confirmed fraud.** The language of every finding is "candidate", and nothing is deleted or reversed.
 
 **Fingerprint:** `sha256(exception_type | sorted source ids | period_start | period_end)`. One logical finding has one row across any number of runs.

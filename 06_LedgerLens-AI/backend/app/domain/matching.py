@@ -25,6 +25,7 @@ COUNTED_MATCH_TYPES = frozenset(
     {MatchType.EXACT_REF_AMOUNT, MatchType.PARTIAL_REF, MatchType.REF_SURPLUS}
 )
 
+WRONG_PAYEE_RATIONALE = "reference matches but the payee differs from the invoice vendor"
 _FUZZY_CONFIDENCE = Decimal("0.70")
 _NON_INVOICE = {
     TxnCategory.CUSTOMER_RECEIPT,

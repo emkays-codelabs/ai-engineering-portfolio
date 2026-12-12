@@ -78,7 +78,7 @@ If the owner wants these moved, record it as an ADR first.
 
 **Acceptance:** `alembic upgrade head` on an empty database creates every object; the seed and the verification queries of `LLD.md` Appendix B match; a rerun of the loader leaves row counts unchanged; monetary columns are `NUMERIC(18,2)`; constraints reject a negative amount and an invalid direction. Tests use PostgreSQL only.
 
-**Per-phase deliverables (owner rule, 12 Dec 2026):** at the end of every phase, besides the docs and root sync, write the four `internal/` files listed in `MEMORY.md` (plain-language explainer, system-design evolution, infra evolution, interview Q&A).
+**Per-phase deliverables (owner rule, 12 Dec 2026):** at the end of every phase, besides the docs and root sync, write the four `internal/PhaseN/` files listed in `MEMORY.md` (plain-language explainer, system-design evolution, infra evolution, interview Q&A).
 
 ## 5. Phase 02 — Data Schemas & Financial Domain
 
@@ -106,7 +106,7 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 8. Phase 05 — SENTRIX (fraud and anomaly)
 
-**Goal:** evidence-based exceptions from the reconciliation result.
+**Goal:** evidence-based exceptions from the reconciliation result. *(Complete 12 Dec 2026, see TASK_TRACKER.)*
 
 **Scope:** `detect_duplicate_payments` and `flag_suspicious_transaction`; overpayment, unmatched-debit and unpaid-invoice exceptions with fingerprints and `exception_sources`; investigation evidence; severity and classification.
 
@@ -114,7 +114,7 @@ If the owner wants these moved, record it as an ADR first.
 
 ## 9. Phase 06 — TAXORA (tax intelligence)
 
-**Goal:** tax comparison, accounting versus invoice.
+**Goal:** tax comparison, accounting versus invoice. *(Complete 12 Dec 2026, see TASK_TRACKER.)*
 
 **Scope:** `calculate_tax_difference`; CGST and SGST checks; taxable-plus-tax equals total; mismatch exception with sources.
 

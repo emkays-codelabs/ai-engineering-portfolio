@@ -8,13 +8,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal as D
-from pathlib import Path
 
 import pytest
-import supplied_data as sd
 from sqlalchemy import func, select
+from supplied_load import INVOICE_PDF, STATEMENT_PDF, load_supplied_pdfs
 
-from app import database
 from app.agents.docuvision import DocType, extract_document
 from app.agents.reconex import latest_decisions, positions_for_run, reconcile
 from app.domain.idempotency import sha256_hex
@@ -26,9 +24,6 @@ from app.tools.database_loader import load_records_to_db
 
 pytestmark = pytest.mark.integration
 
-MATERIAL = Path(__file__).resolve().parents[2] / "material"
-STATEMENT_PDF = MATERIAL / "02_Synthetic_Bank_Statement.pdf"
-INVOICE_PDF = MATERIAL / "03_Synthetic_Vendor_Invoices.pdf"
 
 ORACLE = {
     "TXN-001": (MatchType.EXACT_REF_AMOUNT, "INV-101"),
@@ -48,21 +43,7 @@ ORACLE = {
 
 @pytest.fixture(scope="module")
 def loaded(engine):
-    """Fresh DB loaded from the supplied PDFs plus the vendor master (as the seed provides it)."""
-    statement = extract_document(STATEMENT_PDF, DocType.BANK_STATEMENT)
-    invoices = extract_document(INVOICE_PDF, DocType.INVOICE)
-    assert statement.header is not None
-    with database.session_scope(engine) as s:
-        # UNKNOWN CONSULTING is in the vendor master but has no invoice (LLD 14.2 #6 flag).
-        result = load_records_to_db(
-            s,
-            header=statement.header,
-            transactions=statement.transactions,
-            invoices=invoices.invoices,
-            accounting_entries=sd.ACCOUNTING,
-            vendor_master=["UNKNOWN CONSULTING"],
-        )
-    return result
+    return load_supplied_pdfs(engine)
 
 
 @pytest.fixture

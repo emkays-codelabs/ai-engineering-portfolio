@@ -52,3 +52,9 @@ def list_invoices_with_vendor(session: Session) -> list[tuple[Invoice, str]]:
         .order_by(Invoice.invoice_id)
     )
     return [(inv, name) for inv, name in session.execute(stmt).all()]
+
+
+def list_accounting_entries(session: Session) -> list[AccountingEntry]:
+    return list(
+        session.execute(select(AccountingEntry).order_by(AccountingEntry.entry_id)).scalars()
+    )

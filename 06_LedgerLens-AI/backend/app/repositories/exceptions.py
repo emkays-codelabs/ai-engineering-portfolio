@@ -76,8 +76,14 @@ def upsert_exception(
     if existing.last_seen_run_id == run_id:
         return existing, False  # replay inside the same run: nothing to record twice
     existing.last_seen_run_id = run_id
-    if existing.status not in _CLOSED and evidence:
-        existing.evidence = evidence  # evidence behind a human decision is never rewritten
+    if existing.status not in _CLOSED:
+        # Only open findings are refreshed: a human decision and the facts behind it are never
+        # rewritten. A changed severity or amount (a new reversal, a third payment) shows here.
+        existing.severity = severity
+        existing.amount = amount
+        existing.explanation = explanation
+        if evidence:
+            existing.evidence = evidence
     existing.updated_at = func.now()
     event = "RECURRENCE_FLAGGED" if existing.status in _CLOSED else "EVIDENCE_UPDATED"
     session.add(

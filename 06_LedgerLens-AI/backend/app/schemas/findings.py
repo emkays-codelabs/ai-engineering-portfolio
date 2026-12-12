@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -65,6 +65,34 @@ class ValidationIssue(_Frozen):
     message: str
     record_ref: str | None = None
     severity: Literal["WARNING", "ERROR"] = "ERROR"
+
+
+class SourceLink(_Frozen):
+    """One source record behind a finding (`exception_sources` row)."""
+
+    source_type: Literal["BANK_TRANSACTION", "INVOICE", "ACCOUNTING_ENTRY"]
+    source_id: str
+    role: str = "EVIDENCE"
+
+
+class ExceptionFinding(_Frozen):
+    """A deterministic finding, not yet persisted. Evidence holds ids and decimal strings only."""
+
+    exception_type: ExceptionType
+    severity: Severity
+    amount: Money | None
+    explanation: str
+    sources: tuple[SourceLink, ...]
+    related_transaction_id: str | None = None
+    related_invoice_id: str | None = None
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    # Ids that identify the LOGICAL finding for its fingerprint; default: every source id. A
+    # finding whose evidence can grow (more payments, more candidates) names its subject only.
+    subject_ids: tuple[str, ...] | None = None
+
+    @property
+    def fingerprint_ids(self) -> list[str]:
+        return list(self.subject_ids) if self.subject_ids else [s.source_id for s in self.sources]
 
 
 class PeriodRef(_Frozen):
